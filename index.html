@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Заруба ⚔️</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#131826; --line:#232c42;
+    --red:#ff3b4e; --orange:#ff8a3d; --gold:#ffd166;
+    --text:#eef1f8; --dim:#8a93ab;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;overflow:hidden;background:var(--bg);
+    font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--text)}
+  #app{position:fixed;inset:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;z-index:5}
+  .hidden{display:none !important}
+  /* ---------- кнопки ---------- */
+  .btn{border:0;border-radius:16px;padding:16px 34px;font-size:19px;font-weight:800;color:var(--text);
+    background:var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;width:min(320px,86vw);
+    transition:transform .08s ease, filter .15s}
+  .btn:active{transform:scale(.95)}
+  .btn-primary{background:linear-gradient(135deg,var(--red),var(--orange));box-shadow:0 6px 24px rgba(255,59,78,.35);font-size:21px}
+  /* ---------- меню ---------- */
+  #logo{font-size:52px;font-weight:900;letter-spacing:2px;text-align:center;line-height:1.05;
+    background:linear-gradient(135deg,var(--gold),var(--red));-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 18px rgba(255,59,78,.35))}
+  #tagline{color:var(--dim);font-size:15px;text-align:center}
+  #best-line{color:var(--dim);font-size:15px}
+  #best-line b{color:var(--gold);font-size:18px}
+  #how{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+    font-size:14px;color:var(--dim);line-height:1.55;max-width:340px}
+  #duel-banner{background:linear-gradient(135deg,rgba(255,59,78,.18),rgba(255,138,61,.18));
+    border:1px solid rgba(255,59,78,.5);border-radius:14px;padding:12px 18px;font-size:15px;text-align:center;max-width:340px}
+  #duel-banner b{color:var(--gold)}
+  /* ---------- HUD ---------- */
+  #hud{justify-content:flex-start;align-items:stretch;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0}
+  #hud-top{display:flex;align-items:center;gap:10px}
+  #hearts{font-size:18px;letter-spacing:2px;min-width:74px}
+  #timer-wrap{flex:1;height:10px;background:var(--panel);border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+  #timer-bar{height:100%;width:100%;background:linear-gradient(90deg,var(--orange),var(--red));transition:width .2s linear}
+  #score{font-size:22px;font-weight:900;color:var(--gold);min-width:74px;text-align:right}
+  #combo{position:absolute;top:20%;left:0;right:0;text-align:center;font-size:34px;font-weight:900;color:var(--orange);
+    text-shadow:0 0 18px rgba(255,138,61,.6);pointer-events:none}
+  #duel-hud{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:0;right:0;text-align:center;
+    font-size:14px;color:var(--dim);pointer-events:none}
+  #duel-hud b{color:var(--text)}
+  /* ---------- отсчёт ---------- */
+  #cd-num{font-size:110px;font-weight:900;color:var(--gold);text-shadow:0 0 40px rgba(255,209,102,.5)}
+  /* ---------- результат ---------- */
+  #result{background:rgba(11,14,20,.82);backdrop-filter:blur(6px)}
+  #res-title{font-size:26px;font-weight:900}
+  #res-score{font-size:74px;font-weight:900;color:var(--gold);line-height:1;text-shadow:0 0 30px rgba(255,209,102,.4)}
+  #res-best{color:var(--orange);font-weight:800;font-size:17px}
+  #res-duel{font-size:17px;font-weight:800;padding:10px 18px;border-radius:12px;max-width:340px;text-align:center}
+  #res-duel.win{background:rgba(60,200,120,.15);color:#5eeaa0;border:1px solid rgba(60,200,120,.5)}
+  #res-duel.lose{background:rgba(255,59,78,.15);color:#ff8a96;border:1px solid rgba(255,59,78,.5)}
+  /* ---------- вспышка урона ---------- */
+  #flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(255,30,50,.55));opacity:0;pointer-events:none;z-index:4;transition:opacity .35s}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="flash"></div>
+
+  <div id="menu" class="screen">
+    <div id="logo">⚔️ ЗАРУБА</div>
+    <div id="tagline">60 секунд. Одна кнопка. Кто кого.</div>
+    <div id="duel-banner" class="hidden"></div>
+    <div id="best-line">Твой рекорд: <b id="best">0</b></div>
+    <button id="btn-play" class="btn btn-primary">ИГРАТЬ</button>
+    <button id="btn-share-menu" class="btn btn-ghost">Позвать друзей на зарубу</button>
+    <button id="btn-how" class="btn btn-ghost">Как играть</button>
+    <div id="how" class="hidden">
+      На тебя идут враги. Жди, пока вокруг тебя загорится кольцо, и жми в момент, когда оно сожмётся до зелёной зоны.<br><br>
+      🟢 Идеал — больше очков и серия<br>🟡 Попадание — обычное убийство<br>🔴 Промах — враг бьёт тебя, серия сгорает<br><br>
+      3 сердца на забег. 60 секунд на рекорд. Зарубись с другом — пусть отбивает твой счёт.
+    </div>
+  </div>
+
+  <div id="countdown" class="screen hidden"><div id="cd-num">3</div></div>
+
+  <div id="hud" class="screen hidden">
+    <div id="hud-top">
+      <div id="hearts">❤️❤️❤️</div>
+      <div id="timer-wrap"><div id="timer-bar"></div></div>
+      <div id="score">0</div>
+    </div>
+    <div id="combo" class="hidden">×2</div>
+    <div id="duel-hud" class="hidden">⚔️ Заруба с <b id="duel-name">соперником</b> · его рекорд <b id="duel-score">0</b></div>
+  </div>
+
+  <div id="result" class="screen hidden">
+    <div id="res-title">Время вышло!</div>
+    <div id="res-score">0</div>
+    <div id="res-best" class="hidden">Новый рекорд! 🏆</div>
+    <div id="res-duel" class="hidden"></div>
+    <button id="btn-revive" class="btn btn-primary hidden">📺 Реклама → +1 сердце и продолжить</button>
+    <button id="btn-again" class="btn btn-primary">🔁 Ещё раз</button>
+    <button id="btn-challenge" class="btn btn-primary">⚔️ Бросить вызов другу</button>
+    <button id="btn-tomenu" class="btn btn-ghost">В меню</button>
+  </div>
+</div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   ЗАРУБА — дуэль-аркада внутри Telegram Mini App.
+   Одна механика: тап в момент сжатия кольца.
+   ============================================================ */
+
+/* ---------- Telegram ---------- */
+const TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (TG) {
+  TG.ready(); TG.expand();
+  TG.setHeaderColor('#0b0e14'); TG.setBackgroundColor('#0b0e14');
+}
+const ME = (TG && TG.initDataUnsafe && TG.initDataUnsafe.user)
+  ? TG.initDataUnsafe.user.first_name : 'Игрок';
+const START_PARAM = (TG && TG.initDataUnsafe) ? (TG.initDataUnsafe.start_param || '') : '';
+
+function haptic(type) {
+  try {
+    if (TG && TG.HapticFeedback) {
+      if (type === 'hit') TG.HapticFeedback.impactOccurred('medium');
+      else if (type === 'perfect') TG.HapticFeedback.impactOccurred('heavy');
+      else if (type === 'hurt') { TG.HapticFeedback.notificationOccurred('error'); }
+      else if (type === 'win') TG.HapticFeedback.notificationOccurred('success');
+      else TG.HapticFeedback.impactOccurred('light');
+    } else if (navigator.vibrate) { navigator.vibrate(type === 'hurt' ? [40,60,40] : 20); }
+  } catch (e) {}
+}
+function tgOpenLink(url) {
+  try { if (TG && TG.openTelegramLink) { TG.openTelegramLink(url); return; } } catch (e) {}
+  window.open(url, '_blank');
+}
+
+/* ---------- звук: мини-синтезатор, без файлов ---------- */
+const Sound = {
+  ctx: null,
+  ensure() {
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(f0, dur, type, vol, f1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol || 0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  hit()    { this.tone(220, 0.10, 'square',   0.18, 90); },
+  perfect(){ this.tone(880, 0.08, 'sine', 0.16); setTimeout(() => this.tone(1320, 0.12, 'sine', 0.16), 55); },
+  hurt()   { this.tone(160, 0.25, 'sawtooth', 0.22, 50); },
+  tick()   { this.tone(660, 0.06, 'sine', 0.12); },
+  start()  { this.tone(520, 0.10, 'square', 0.15, 1040); },
+  fanfare(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>this.tone(f,0.14,'triangle',0.16), i*90)); },
+  fail()   { this.tone(300, 0.4, 'triangle', 0.18, 90); }
+};
+
+/* ---------- хранилище: Telegram CloudStorage → localStorage ---------- */
+const Store = {
+  cloud: (TG && TG.CloudStorage) ? TG.CloudStorage : null,
+  mem: {},
+  get(k, cb) {
+    if (this.cloud) {
+      try { this.cloud.getItem(k, (e, v) => cb((!e && v) ? v : (localStorage.getItem(k) || this.mem[k] || ''))); return; } catch (e) {}
+    }
+    cb(localStorage.getItem(k) || this.mem[k] || '');
+  },
+  set(k, v) {
+    this.mem[k] = String(v);
+    try { localStorage.setItem(k, v); } catch (e) {}
+    if (this.cloud) { try { this.cloud.setItem(k, String(v), () => {}); } catch (e) {} }
+  }
+};
+
+/* ---------- утилиты ---------- */
+const $ = id => document.getElementById(id);
+function b64url(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function fromB64url(s) { try { return decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))); } catch (e) { return ''; } }
+const todayKey = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0'); };
+
+/* ---------- состояние ---------- */
+const RUN_TIME = 60, MAX_HP = 3;
+const S = {
+  state: 'boot',          // boot | menu | countdown | play | over
+  score: 0, combo: 0, hp: MAX_HP, timeLeft: RUN_TIME,
+  best: 0, dailyBest: 0,
+  duel: null,             // {name, score}
+  usedRevive: false,
+  enemies: [], parts: [], floats: [],
+  ring: { active: false, t: 0, dur: 0.9, enemy: null },
+  spawnT: 0, shake: 0, hitstop: 0, flash: 0,
+  px: 0, py: 0, pr: 26, scale: 1, W: 0, H: 0
+};
+
+/* ---------- canvas ---------- */
+const cv = $('game'), ctx = cv.getContext('2d');
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  S.W = window.innerWidth; S.H = window.innerHeight;
+  cv.width = S.W * dpr; cv.height = S.H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  S.scale = Math.min(S.W, S.H) / 400;
+  S.px = S.W / 2; S.py = S.H * 0.52; S.pr = 26 * S.scale;
+}
+window.addEventListener('resize', resize); resize();
+
+/* ---------- рисование ---------- */
+function draw() {
+  ctx.clearRect(0, 0, S.W, S.H);
+  // фон: радиальная тьма + сетка
+  const g = ctx.createRadialGradient(S.px, S.py, 40, S.px, S.py, Math.max(S.W, S.H) * 0.75);
+  g.addColorStop(0, '#141a2a'); g.addColorStop(1, '#0b0e14');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S.W, S.H);
+  ctx.strokeStyle = 'rgba(120,140,190,0.06)'; ctx.lineWidth = 1;
+  const step = 44 * S.scale;
+  for (let x = (S.px % step); x < S.W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, S.H); ctx.stroke(); }
+  for (let y = (S.py % step); y < S.H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(S.W, y); ctx.stroke(); }
+
+  // тряска
+  ctx.save();
+  if (S.shake > 0.5) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
+
+  // кольцо тайминга
+  if (S.ring.active) {
+    const frac = ringFrac();
+    const R = S.pr + frac * 120 * S.scale;
+    const sweet = S.pr + 0.42 * 120 * S.scale;
+    ctx.lineWidth = 5 * S.scale;
+    // зелёная зона идеала
+    ctx.strokeStyle = 'rgba(94,234,160,0.9)';
+    ctx.beginPath(); ctx.arc(S.px, S.py, sweet, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,209,102,0.55)';
+    ctx.lineWidth = 2.5 * S.scale;
+    ctx.beginPath(); ctx.arc(S.px, S.py, S.pr + 0.64 * 120 * S.scale, 0, Math.PI * 2); ctx.stroke();
+    // бегущее кольцо
+    ctx.strokeStyle = frac < 0.52 ? '#ff3b4e' : '#ffd166';
+    ctx.lineWidth = 4 * S.scale;
+    ctx.beginPath(); ctx.arc(S.px, S.py, R, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // враги
+  for (const e of S.enemies) {
+    const r = 20 * S.scale;
+    ctx.font = Math.round(30 * S.scale) + 'px serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(255,59,78,0.55)'; ctx.shadowBlur = 14;
+    ctx.fillText(e.emoji, e.x, e.y);
+    ctx.shadowBlur = 0;
+    // полоска приближения
+    const d = Math.hypot(e.x - S.px, e.y - S.py);
+    if (d < 180 * S.scale) {
+      ctx.strokeStyle = 'rgba(255,59,78,0.25)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(S.px, S.py); ctx.stroke();
+    }
+  }
+
+  // игрок
+  ctx.shadowColor = 'rgba(255,209,102,0.6)'; ctx.shadowBlur = 18;
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath(); ctx.arc(S.px, S.py, S.pr * 0.8, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.font = Math.round(30 * S.scale) + 'px serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🤺', S.px, S.py - 2);
+
+  // частицы
+  for (const p of S.parts) {
+    ctx.globalAlpha = Math.max(p.life, 0);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * S.scale, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // всплывающий текст
+  for (const f of S.floats) {
+    ctx.globalAlpha = Math.max(f.life, 0);
+    ctx.fillStyle = f.color;
+    ctx.font = '900 ' + Math.round(f.size * S.scale) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function ringFrac() { return 1.55 - 1.55 * (S.ring.t / S.ring.dur); }
+function burst(x, y, color, n, speed) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = (0.4 + Math.random()) * speed * S.scale;
+    S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 2 + Math.random() * 3, life: 1, color });
+  }
+}
+function floatText(x, y, text, color, size) {
+  S.floats.push({ x, y, text, color, size: size || 22, life: 1.1 });
+}
+
+/* ---------- игровая логика ---------- */
+const EMOJIS = ['👺', '🐗', '👹', '🦂', '🐺'];
+function spawnEnemy() {
+  const a = Math.random() * Math.PI * 2;
+  const R = Math.max(S.W, S.H) * 0.75;
+  const elapsed = RUN_TIME - S.timeLeft;
+  const speed = (95 + elapsed * 2.2 + Math.random() * 25) * S.scale;
+  S.enemies.push({
+    x: S.px + Math.cos(a) * R, y: S.py + Math.sin(a) * R,
+    speed, emoji: EMOJIS[Math.min(Math.floor(elapsed / 12), EMOJIS.length - 1)]
+  });
+}
+
+function nearestEnemy() {
+  let best = null, bd = Infinity;
+  for (const e of S.enemies) {
+    const d = Math.hypot(e.x - S.px, e.y - S.py);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return { e: best, d: bd };
+}
+
+function activateRingIfNeeded() {
+  if (S.ring.active) return;
+  const { e, d } = nearestEnemy();
+  if (e && d < S.pr + 120 * S.scale * 1.55 && d > S.pr * 0.7) {
+    const elapsed = RUN_TIME - S.timeLeft;
+    S.ring = { active: true, t: 0, dur: Math.max(0.55, 0.92 - elapsed * 0.005), enemy: e };
+  }
+}
+
+function kill(grade) {
+  const e = S.ring.enemy;
+  S.combo += 1;
+  const mult = 1 + (S.combo - 1) * 0.15;
+  const gain = Math.round(100 * mult * (grade === 'perfect' ? 1.5 : 1));
+  S.score += gain;
+  $('score').textContent = S.score;
+  if (S.combo >= 2) { $('combo').textContent = '×' + S.combo; $('combo').classList.remove('hidden'); }
+  burst(e.x, e.y, grade === 'perfect' ? '#ffd166' : '#ff8a3d', grade === 'perfect' ? 22 : 12, 160);
+  floatText(e.x, e.y - 26, '+' + gain + (grade === 'perfect' ? ' ИДЕАЛ!' : ''), grade === 'perfect' ? '#ffd166' : '#eef1f8', grade === 'perfect' ? 26 : 20);
+  S.enemies = S.enemies.filter(x => x !== e);
+  S.ring.active = false; S.ring.enemy = null;
+  if (grade === 'perfect') { S.hitstop = 0.05; haptic('perfect'); Sound.perfect(); }
+  else { haptic('hit'); Sound.hit(); }
+}
+
+function hurt(byWhom) {
+  S.hp -= 1; S.combo = 0;
+  $('combo').classList.add('hidden');
+  $('hearts').textContent = '❤️'.repeat(Math.max(S.hp, 0)) + '🖤'.repeat(MAX_HP - Math.max(S.hp, 0));
+  S.shake = 16; S.flash = 1;
+  const e = byWhom || S.ring.enemy;
+  if (e) { burst(S.px, S.py, '#ff3b4e', 18, 200); S.enemies = S.enemies.filter(x => x !== e); }
+  S.ring.active = false; S.ring.enemy = null;
+  haptic('hurt'); Sound.hurt();
+  if (S.hp <= 0) endRun(false);
+}
+
+function tap() {
+  if (S.state !== 'play') return;
+  Sound.ensure();
+  if (!S.ring.active) { S.shake = Math.max(S.shake, 3); return; }
+  const frac = ringFrac(), diff = Math.abs(frac - 0.42);
+  if (diff < 0.09) kill('perfect');
+  else if (diff < 0.22) kill('good');
+  else hurt(null);
+}
+
+let lastT = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  const dtRaw = Math.min((t - lastT) / 1000 || 0, 0.05); lastT = t;
+  let dt = dtRaw;
+  if (S.hitstop > 0) { S.hitstop -= dtRaw; dt = 0; }
+
+  if (S.state === 'play') {
+    S.timeLeft -= dt;
+    $('timer-bar').style.width = Math.max(S.timeLeft / RUN_TIME * 100, 0) + '%';
+    if (S.timeLeft <= 0) { endRun(true); }
+
+    const elapsed = RUN_TIME - S.timeLeft;
+    S.spawnT -= dt;
+    if (S.spawnT <= 0) { spawnEnemy(); S.spawnT = Math.max(0.5, 1.5 - elapsed * 0.017); }
+
+    for (const e of S.enemies) {
+      const dx = S.px - e.x, dy = S.py - e.y, d = Math.hypot(dx, dy) || 1;
+      e.x += dx / d * e.speed * dt; e.y += dy / d * e.speed * dt;
+      if (d < S.pr + 14 * S.scale && S.ring.enemy !== e) hurt(e); // враг дошёл без удара
+    }
+
+    if (S.ring.active) {
+      S.ring.t += dt;
+      if (!S.enemies.includes(S.ring.enemy)) { S.ring.active = false; S.ring.enemy = null; }
+      else if (S.ring.t >= S.ring.dur) hurt(null); // кольцо сжалось до конца
+    } else activateRingIfNeeded();
+  }
+
+  // частицы и текст живут всегда (красиво на фоне меню)
+  for (const p of S.parts) { p.x += p.vx * dtRaw; p.y += p.vy * dtRaw; p.life -= dtRaw * 1.6; p.vy += 300 * dtRaw; }
+  S.parts = S.parts.filter(p => p.life > 0);
+  for (const f of S.floats) { f.y -= 46 * dtRaw; f.life -= dtRaw; }
+  S.floats = S.floats.filter(f => f.life > 0);
+  S.shake = Math.max(0, S.shake - dtRaw * 46);
+  if (S.flash > 0) { S.flash = Math.max(0, S.flash - dtRaw * 2.4); $('flash').style.opacity = S.flash; }
+
+  draw();
+}
+requestAnimationFrame(loop);
+
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('.btn')) return; // кнопки сами обрабатываются
+  tap();
+});
+
+/* ---------- экраны и поток ---------- */
+function show(id) {
+  for (const s of ['menu', 'countdown', 'hud', 'result']) $(s).classList.add('hidden');
+  if (id) $(id).classList.remove('hidden');
+}
+
+function startCountdown() {
+  Sound.ensure();
+  show('countdown');
+  S.state = 'countdown';
+  let n = 3; $('cd-num').textContent = n; Sound.tick();
+  const iv = setInterval(() => {
+    n -= 1;
+    if (n > 0) { $('cd-num').textContent = n; Sound.tick(); }
+    else {
+      clearInterval(iv);
+      $('cd-num').textContent = 'ЗАРУБА!';
+      Sound.start();
+      setTimeout(() => { resetRun(); show('hud'); S.state = 'play'; }, 450);
+    }
+  }, 750);
+}
+
+function resetRun() {
+  S.score = 0; S.combo = 0; S.hp = MAX_HP; S.timeLeft = RUN_TIME;
+  S.enemies = []; S.parts = []; S.floats = []; S.usedRevive = false;
+  S.ring.active = false; S.ring.enemy = null; S.spawnT = 0.6; S.shake = 0;
+  $('score').textContent = '0';
+  $('hearts').textContent = '❤️❤️❤️';
+  $('timer-bar').style.width = '100%';
+  $('combo').classList.add('hidden');
+  if (S.duel) $('duel-hud').classList.remove('hidden'); else $('duel-hud').classList.add('hidden');
+  $('btn-revive').classList.add('hidden');
+}
+
+function endRun(timeUp) {
+  if (S.state !== 'play') return;
+  S.state = 'over';
+  if (timeUp && S.hp > 0) { S.score += 500; }
+  Sound.ensure();
+  const isRecord = S.score > S.best;
+  if (isRecord) { S.best = S.score; Store.set('best', S.best); }
+  const dk = 'best_' + todayKey();
+  if (S.score > S.dailyBest) { S.dailyBest = S.score; Store.set(dk, S.dailyBest); }
+
+  $('res-title').textContent = timeUp ? 'Время вышло!' : 'Тебя зарубили!';
+  $('res-score').textContent = S.score;
+  $('res-best').classList.toggle('hidden', !isRecord);
+
+  const rd = $('res-duel');
+  if (S.duel) {
+    rd.classList.remove('hidden');
+    if (S.score > S.duel.score) { rd.className = 'win'; rd.id = 'res-duel'; rd.textContent = '🏆 Ты отбил зарубу у ' + S.duel.name + '!'; haptic('win'); Sound.fanfare(); }
+    else { rd.className = 'lose'; rd.id = 'res-duel'; rd.textContent = '😤 ' + S.duel.name + ' зарубил тебя: ' + S.duel.score + ' очков. Отомсти!'; Sound.fail(); }
+  } else {
+    rd.classList.add('hidden');
+    if (isRecord) Sound.fanfare(); else Sound.fail();
+  }
+
+  // рекламное реванширование (кнопка скрыта, пока сеть не подключена)
+  if (!timeUp && Ads.ready() && !S.usedRevive) $('btn-revive').classList.remove('hidden');
+
+  setTimeout(() => show('result'), 350);
+}
+
+/* ---------- дуэли и шеринг ---------- */
+function challengeLink(score) {
+  const p = 'z' + score + (ME && ME !== 'Игрок' ? '.' + b64url(ME) : '');
+  return 'https://t.me/zruba_bot/app?startapp=' + p;
+}
+function shareChallenge(score) {
+  const text = '⚔️ Я набил ' + score + ' очков в Зарубе. Отбей, если сможешь:';
+  tgOpenLink('https://t.me/share/url?url=' + encodeURIComponent(challengeLink(score)) + '&text=' + encodeURIComponent(text));
+}
+function parseDuel(param) {
+  const m = /^z(\d+)(?:\.([A-Za-z0-9_-]+))?$/.exec(param || '');
+  if (!m) return null;
+  return { score: parseInt(m[1], 10), name: m[2] ? (fromB64url(m[2]) || 'Соперник') : 'Соперник' };
+}
+function applyDuelBanner() {
+  if (!S.duel) return;
+  const b = $('duel-banner');
+  b.innerHTML = '⚔️ <b>' + escapeHtml(S.duel.name) + '</b> вызывает тебя на зарубу! Его рекорд: <b>' + S.duel.score + '</b>. Отбей!';
+  b.classList.remove('hidden');
+  $('duel-name').textContent = S.duel.name;
+  $('duel-score').textContent = S.duel.score;
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- реклама AdsGram (подключается после регистрации паблишера) ---------- */
+const Ads = {
+  blockId: '', // вставить сюда ID блока из кабинета AdsGram после одобрения
+  controller: null,
+  ready() { return !!this.controller; },
+  init() {
+    if (!this.blockId) return;
+    const s = document.createElement('script');
+    s.src = 'https://sad.adsgram.ai/js/sad.min.js';
+    s.onload = () => {
+      try {
+        this.controller = window.AdsGram.init({ blockId: this.blockId });
+        if (S.state === 'over' && S.hp <= 0) $('btn-revive').classList.remove('hidden');
+      } catch (e) {}
+    };
+    document.head.appendChild(s);
+  },
+  show() {
+    return new Promise(resolve => {
+      if (!this.controller) return resolve('noads');
+      let done = false;
+      const to = setTimeout(() => { if (!done) { done = true; resolve('err'); } }, 30000);
+      this.controller.show().then(r => {
+        if (done) return; done = true; clearTimeout(to);
+        resolve(r === 'reward' || r === 'watched' ? 'reward' : 'skip');
+      }).catch(() => { if (!done) { done = true; clearTimeout(to); resolve('err'); } });
+    });
+  }
+};
+
+/* ---------- кнопки ---------- */
+$('btn-play').onclick = () => startCountdown();
+$('btn-again').onclick = () => startCountdown();
+$('btn-how').onclick = () => $('how').classList.toggle('hidden');
+$('btn-tomenu').onclick = () => { show('menu'); S.state = 'menu'; };
+$('btn-challenge').onclick = () => shareChallenge(S.score);
+$('btn-share-menu').onclick = () => shareChallenge(S.best > 0 ? S.best : 0);
+$('btn-revive').onclick = async () => {
+  const r = await Ads.show();
+  if (r === 'reward') {
+    S.usedRevive = true; S.hp = 1;
+    $('hearts').textContent = '❤️🖤🖤';
+    $('btn-revive').classList.add('hidden');
+    show('hud'); S.state = 'play'; haptic('win');
+  }
+};
+
+/* ---------- запуск ---------- */
+(function boot() {
+  S.duel = parseDuel(START_PARAM);
+  Store.get('best', v => { S.best = parseInt(v, 10) || 0; $('best').textContent = S.best; });
+  Store.get('best_' + todayKey(), v => { S.dailyBest = parseInt(v, 10) || 0; });
+  applyDuelBanner();
+  Ads.init();
+  show('menu');
+  S.state = 'menu';
+})();
+</script>
+</body>
+</html>
