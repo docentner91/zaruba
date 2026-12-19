@@ -74,15 +74,40 @@ function addBurst(x,y,col){for(var i=0;i<8;i++){P.push({x:x+R(-8,8),y:y+R(-8,8),
 
 /* --- customers --- */
 function mkCustomer(){
+  var served=S.custTotal-S.custLeft+1;
+  var stage=served<=3?0:(served<=7?1:2);
   var n=clamp(2+Math.floor(S.day/2)+(Math.random()<0.25?1:0),2,5);
   var items=[],used={};
   for(var i=0;i<n;i++){var g;do{g=RI(0,GOODS.length-1);}while(used[g]);used[g]=1;
-    items.push({name:GOODS[g][0],price:GOODS[g][1]+RI(-6,10)});}
+    var pr=GOODS[g][1]+RI(-6,10);
+    if(stage===0)pr=Math.round(pr/10)*10;
+    items.push({name:GOODS[g][0],price:pr});}
   var total=0;for(var j=0;j<items.length;j++)total+=items[j].price;
-  var paid=5000;for(var k=0;k<NOTES.length;k++){if(NOTES[k]>=total){paid=NOTES[k];break;}}
+  var notes=stage===0?[100,200,500]:(stage===1?[100,200,500,1000]:[200,500,1000,5000]);
+  var paid=5000;for(var k=0;k<notes.length;k++){if(notes[k]>=total){paid=notes[k];break;}}
+  var change=paid-total;
+  // хард-этап: иногда какой-то номинал заканчивается (только если сдача решается без него)
+  var disabled=0;
+  if(stage===2&&Math.random()<0.15){
+    for(var t2=0;t2<8;t2++){var c2=DENOMS[RI(0,7)];
+      var rem=change,ok=true;
+      for(var d2=0;d2<8;d2++){var dd=DENOMS[d2];if(dd===c2)continue;
+        while(rem>=dd)rem-=dd;}
+      if(rem===0){disabled=c2;break;}}}
   var type=CUST_TYPES[RI(0,CUST_TYPES.length-1)];
-  return{type:type,x:-90,y:610,state:'walkin',items:items,total:total,paid:paid,
-    change:paid-total,given:[],gSum:0,T:Math.max(9,21-S.day*1.3)*(S.seedBuff?1.4:1),pt:0,scan:0,shown:''};
+  var Tbase=[26,19,14][stage];
+  return{type:type,x:-90,y:610,state:'walkin',items:items,total:total,paid:paid,stage:stage,
+    change:change,given:[],gSum:0,disabled:disabled,
+    T:Math.max(9,Tbase-S.day*1.2)*(S.seedBuff?1.4:1),pt:0,scan:0,shown:''};
+}
+function giveDenom(d){
+  if(!C||C.change===0)return;
+  if(C.disabled===d){addP(210,600,'Таких нет!','#ff9f4f');return;}
+  C.given.push(d);C.gSum+=d;SND.pop();
+}
+function takeBack(i){
+  if(!C||!C.given[i])return;
+  C.gSum-=C.given[i];C.given.splice(i,1);SND.pop();
 }
 
 /* --- events --- */
@@ -98,11 +123,15 @@ function spawnHand(){if(C&&C.state==='serve'&&Math.random()<0.34){E.push({kind:'
 
 /* --- flow --- */
 function startGame(){S.coins=0;S.today=0;S.day=1;S.best=0;S.continueUsed=false;startDay();}
-function startDay(){S.lives=3;S.rage=0;S.combo=0;S.custLeft=9+Math.min(S.day,4);S.scene='play';S.gap=0.6;C=null;E=[];S.seedBuff=false;}
+function startDay(){S.lives=3;S.rage=0;S.combo=0;S.custTotal=9+Math.min(S.day,4);S.custLeft=S.custTotal;S.scene='play';S.gap=0.6;C=null;E=[];S.seedBuff=false;}
 function nextCustomer(){C=mkCustomer();S.seedBuff=false;beep(1250,0.05,'square',0.04);setTimeout(function(){beep(1250,0.05,'square',0.04);},90);}
 function serveOK(){
-  var gain=C.change*(S.x2>0?2:1);S.coins+=gain;S.today+=gain;S.combo++;
-  addP(210,420,'+'+gain+' ₽');SND.coin();addBurst(320,480,'#ffd75e');
+  var fast=C.pt/C.T>0.6;
+  var gain=C.change*(S.x2>0?2:1)+(fast?Math.max(2,Math.round(C.change*0.1)):0);
+  S.coins+=gain;S.today+=gain;S.combo++;
+  addP(210,420,'+'+gain+' ₽',fast?'#7ee87e':'#ffe27a');
+  if(fast)addP(210,392,'БЫСТРО!','#7ee87e');
+  SND.coin();addBurst(320,480,'#ffd75e');S.wave=0.9;
   S.quip={t:2.8,b:pickQ(QUIPS_OK_B),c:pickQ(QUIPS_OK_C[C.type]||QUIPS_OK_C.ded)};
   if(S.combo%5===0){S.x2=3;S.slow=8;S.bounce=1.2;SND.win();addP(210,360,'БАТУТ! x2 МОНЕТ','#7ee87e');}
   C.state='walkout';C.happy=true;E.forEach(function(e){if(e.kind==='hand')e.dead=true;});
@@ -194,6 +223,21 @@ function drawBG(t){
   ctx.fillStyle=S.bounce>0?'#ff5f8f':'#d94f7f';rr(28,388,68,14,7);ctx.fill();
   if(S.bounce>0){ctx.strokeStyle='rgba(255,120,170,0.7)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(62,396,26+Math.sin(t*14)*5,0,7);ctx.stroke();}
+  // моль кружит у лампы
+  var mx=210+Math.cos(t*2.3)*38+Math.sin(t*5.1)*9,my=98+Math.sin(t*3.1)*22+Math.cos(t*4.3)*7;
+  ctx.fillStyle='#d9c98a';ctx.beginPath();ctx.ellipse(mx,my,3,2.2,0.6,0,7);ctx.fill();
+  ctx.fillStyle='rgba(217,201,138,0.45)';
+  ctx.beginPath();ctx.ellipse(mx-3.4,my,3.2,1.7,-0.5,0,7);ctx.ellipse(mx+3.4,my,3.2,1.7,0.5,0,7);ctx.fill();
+  // паук периодически спускается в левом углу
+  var spc=t%26;
+  if(spc<9){var syy=6+spc*12;
+    ctx.strokeStyle='rgba(210,210,220,0.55)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(12,syy);ctx.stroke();
+    ctx.fillStyle='#3a3a45';ctx.beginPath();ctx.ellipse(12,syy+4,5,6.5,0,0,7);ctx.fill();
+    ctx.strokeStyle='#3a3a45';ctx.lineWidth=1.5;
+    for(var l2=0;l2<3;l2++){ctx.beginPath();
+      ctx.moveTo(8,syy+1+l2*2.5);ctx.lineTo(3,syy-1+l2*4);
+      ctx.moveTo(16,syy+1+l2*2.5);ctx.lineTo(21,syy-1+l2*4);ctx.stroke();}}
 }
 function drawBabka(t){
   var b=S.bounce>0?Math.abs(Math.sin(S.bounce*9))*26:Math.sin(t*2.2)*2.5;
@@ -223,6 +267,16 @@ function drawBabka(t){
   ctx.stroke();
   // scarf
   ctx.fillStyle='#d94f4f';rr(-24,-4,48,12,6);ctx.fill();
+  // брови хмурятся с ростом злости
+  ctx.strokeStyle='#5a4a4a';ctx.lineWidth=2.5;
+  var br=2+S.rage*2;
+  ctx.beginPath();ctx.moveTo(-17,-48+br);ctx.lineTo(-6,-47);ctx.moveTo(17,-48+br);ctx.lineTo(6,-47);ctx.stroke();
+  // рука машет после удачной сдачи
+  if(S.wave>0){
+    ctx.save();ctx.translate(38,16);ctx.rotate(-2+Math.sin(S.wave*13)*0.35);
+    ctx.fillStyle='#7a4a8a';rr(0,-7,36,14,7);ctx.fill();
+    ctx.fillStyle='#f2c79a';ctx.beginPath();ctx.arc(38,0,8,0,7);ctx.fill();
+    ctx.restore();}
   ctx.restore();
 }
 function drawCustomer(t){
@@ -437,9 +491,9 @@ function drawHUD(t){
   ctx.fillStyle='rgba(0,0,0,0.35)';rr(10,8,140,38,10);ctx.fill();
   ctx.fillStyle='#ffd75e';ctx.beginPath();ctx.arc(30,27,11,0,7);ctx.fill();
   txt(S.coins+' ₽',78,28,17,'#ffe9a8');
-  // day
-  ctx.fillStyle='rgba(0,0,0,0.35)';rr(160,8,100,38,10);ctx.fill();
-  txt('ДЕНЬ '+S.day,210,28,15,'#fff');
+  // day + прогресс
+  ctx.fillStyle='rgba(0,0,0,0.35)';rr(150,8,126,38,10);ctx.fill();
+  txt('ДЕНЬ '+S.day+' · '+(S.custTotal-S.custLeft)+'/'+S.custTotal,213,28,12,'#fff');
   // x2/slow buffs
   if(S.x2>0)txt('x2',285,28,15,'#7ee87e','left');
   if(S.slow>0)txt('⏱',320,28,15,'#7ecfe8','left');
@@ -466,12 +520,19 @@ function drawPatience(){
 function drawChangePanel(){
   if(!C||C.state!=='serve')return;
   ctx.fillStyle='rgba(20,14,28,0.92)';ctx.fillRect(0,580,VIEW_W,160);
-  // given sum
-  txt('Выдаёте: '+C.gSum+' ₽',70,600,16,'#fff','left');
+  // купюры на руках (минусуем тапом) — сумму НЕ показываем
+  txt('НА РУКАХ:',20,600,12,'#9a8ab5','left');
+  for(var g2=0;g2<C.given.length&&g2<10;g2++){
+    var gx=124+g2*28;
+    ctx.fillStyle=C.given[g2]>=100?'#3a6a3a':'#5e4a2a';rr(gx,588,24,22,5);ctx.fill();
+    txt(''+C.given[g2],gx+12,599,10,'#ffe9a8');}
+  if(C.given.length>10)txt('+'+(C.given.length-10),124+10*28+8,599,10,'#9a8ab5','left');
   // denom buttons 2 rows
   for(var i=0;i<8;i++){var d=DENOMS[i],bx=18+(i%4)*74,by=616+Math.floor(i/4)*56;
-    ctx.fillStyle='#4a3a5e';rr(bx,by,64,46,10);ctx.fill();
-    txt(d,bx+32,by+24,19,'#ffe9a8');}
+    var off=C.disabled===d;
+    ctx.fillStyle=off?'#2a2432':'#4a3a5e';rr(bx,by,64,46,10);ctx.fill();
+    txt(d,bx+32,by+24,19,off?'#5e5470':'#ffe9a8');
+    if(off)txt('нет',bx+32,by+38,9,'#8a6a5a');}
   // action buttons
   ctx.fillStyle=C.change===0?'#2a7a2a':'#3a8a3a';rr(326,616,82,46,10);ctx.fill();
   txt(C.change===0?'РОВНО':'ОТДАТЬ',367,639,14,'#fff');
@@ -537,6 +598,7 @@ function drawScenes(t){
 /* ============ UPDATE ============ */
 function update(dt){
   if(S.shake>0)S.shake-=dt;
+  if(S.wave>0)S.wave-=dt;
   if(S.quip&&S.quip.t>0)S.quip.t-=dt;
   if(S.bounce>0)S.bounce-=dt;
   if(S.slow>0)S.slow-=dt;
@@ -570,10 +632,6 @@ function update(dt){
       else e.dead=true;}}
 }
 /* ============ TAP ============ */
-function giveDenom(d){
-  if(C.change===0)return;
-  C.given.push(d);C.gSum+=d;SND.pop();
-}
 function tap(x,y){
   var i,e;
   if(S.scene==='menu'){startGame();SND.win();return;}
@@ -601,6 +659,9 @@ function tap(x,y){
   }
   if(!C||C.state!=='serve')return;
   // change panel
+  if(y>=584&&y<614&&x>=120&&C.given.length){
+    var gi=Math.floor((x-120)/28);
+    if(gi>=0&&gi<Math.min(C.given.length,10)){takeBack(gi);return;}}
   if(y>=616&&y<662&&x<312){var bi=Math.floor((x-18)/74);if(bi>=0&&bi<4)giveDenom(DENOMS[bi]);}
   else if(y>=672&&y<718&&x<312){var bi2=Math.floor((x-18)/74);if(bi2>=0&&bi2<4)giveDenom(DENOMS[bi2+4]);}
   else if(x>=326&&x<408&&y>=616&&y<662){
