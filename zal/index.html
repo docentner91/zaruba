@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>БАБКА. КАССА</title>
+<title>БАБУЛЯ КАССИР</title>
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#1b1220;touch-action:none}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
@@ -136,10 +136,8 @@ function mkOpts(change,stage){
 /* --- events --- */
 function spawnGapEvent(){
   var r=Math.random();
-  if(r<0.26)E.push({kind:'cat',x:-50,y:655,vx:125,t:8,hit:false});
-  else if(r<0.44)E.push({kind:'pigeon',x:470,y:R(90,180),vx:-175,t:6,hit:false});
-  else if(r<0.66)E.push({kind:'alkash',x:-70,y:415,vx:64,t:9,hit:false});
-  else if(r<0.82)E.push({kind:'glasses',x:330,y:300,vx:R(-30,30),vy:-40,t:3.5,hit:false});
+  if(r<0.34)E.push({kind:'cat',x:-50,y:655,vx:125,t:8,hit:false});
+  else if(r<0.62)E.push({kind:'pigeon',x:470,y:R(90,180),vx:-175,t:6,hit:false});
   else E.push({kind:'seeds',x:200,y:505,vx:0,t:6,hit:false});
 }
 function spawnHand(){if(C&&C.state==='serve'&&Math.random()<0.34){E.push({kind:'hand',x:-40,y:452,vx:115,t:3.2,hit:false});}}
@@ -495,27 +493,11 @@ function drawEvents(t){
       ctx.fillStyle='#e8b43f';ctx.beginPath();ctx.moveTo(17,-5);ctx.lineTo(23,-3);ctx.lineTo(17,-1);ctx.fill();
       var wf=Math.sin(t*22)*10;ctx.fillStyle='#7a8496';ctx.beginPath();ctx.ellipse(-2,-6,10,5,-0.5+wf*0.02,0,7);ctx.fill();
       ctx.restore();
-    }else if(e.kind==='alkash'){
-      ctx.save();ctx.translate(e.x,e.y+Math.sin(t*8)*3);ctx.rotate(0.12);
-      ctx.fillStyle='#4f6a8a';rr(-16,-52,32,52,10);ctx.fill();
-      ctx.fillStyle='#e8b48a';ctx.beginPath();ctx.arc(0,-62,14,0,7);ctx.fill();
-      ctx.fillStyle='#7a5a3a';ctx.beginPath();ctx.arc(0,-70,12,Math.PI,0);ctx.fill();
-      ctx.fillStyle='#8a4a3a';ctx.beginPath();ctx.ellipse(0,-56,7,4,0,0,7);ctx.fill();
-      ctx.fillStyle='#bfe3ff';rr(-30,-46,10,14,3);ctx.fill();
-      ctx.restore();
     }else if(e.kind==='hand'){
       ctx.save();ctx.translate(e.x,e.y);
       ctx.fillStyle='#f2c79a';rr(0,-10,34,20,8);ctx.fill();
       ctx.fillRect(30,-14,10,8);ctx.fillRect(30,-4,12,8);ctx.fillRect(30,6,10,8);
       ctx.fillStyle='#c94f4f';ctx.fillRect(-4,-12,8,24);
-      ctx.restore();
-    }else if(e.kind==='glasses'){
-      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.t*2);
-      ctx.strokeStyle='#2a2a2a';ctx.lineWidth=3;
-      ctx.fillStyle='rgba(255,255,255,0.6)';
-      ctx.beginPath();ctx.arc(-9,0,8,0,7);ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.arc(9,0,8,0,7);ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.moveTo(-1,0);ctx.lineTo(1,0);ctx.stroke();
       ctx.restore();
     }else if(e.kind==='seeds'){
       ctx.save();ctx.translate(e.x,e.y+Math.sin(t*4)*3);
@@ -533,7 +515,7 @@ function drawHUD(t){
   txt(S.coins+' ₽',78,28,17,'#ffe9a8');
   // day + прогресс
   ctx.fillStyle='rgba(0,0,0,0.35)';rr(150,8,126,38,10);ctx.fill();
-  txt('ДЕНЬ '+S.day+' · '+(S.custTotal-S.custLeft)+'/'+S.custTotal,213,28,12,'#fff');
+  if(S.custTotal)txt('ДЕНЬ '+S.day+' · '+(S.custTotal-S.custLeft)+'/'+S.custTotal,213,28,12,'#fff');
   // x2/slow buffs
   if(S.x2>0)txt('x2',285,28,15,'#7ee87e','left');
   if(S.slow>0)txt('⏱',320,28,15,'#7ecfe8','left');
@@ -623,8 +605,8 @@ function drawParticles(dt){
 function drawScenes(t){
   if(S.scene==='menu'){
     ctx.fillStyle='rgba(15,10,22,0.55)';ctx.fillRect(0,0,VIEW_W,VIEW_H);
-    txt('БАБКА.',210,240,54,'#ffe9a8');
-    txt('КАССА',210,300,54,'#ff9f4f');
+    txt('БАБУЛЯ',210,240,54,'#ffe9a8');
+    txt('КАССИР',210,300,54,'#ff9f4f');
     txt('Пробивай товар — считай сдачу.',210,360,16,'#fff');
     txt('Ошибёшься — очередь свистит.',210,384,16,'#fff');
     var pl=Math.sin(t*3)*4;
@@ -728,12 +710,9 @@ function update(dt){
   }
   // events
   for(var i=0;i<E.length;i++){var e=E[i];if(e.dead)continue;if(isNaN(e.x)||isNaN(e.y)){e.dead=true;continue;}e.t-=dt;
-    if(e.kind==='glasses'){e.vy+=300*dt;e.y+=e.vy*dt;e.x+=e.vx*dt;
-      if(e.y>560){e.dead=true;S.rage++;addP(210,430,'ОЧКИ РАЗБИЛИСЬ!','#ff7a7a');S.shake=0.3;if(S.rage>=3){S.rage=0;loseLife();}}}
-    else{e.x+=e.vx*dt;}
+    e.x+=e.vx*dt;
     if(e.t<=0||e.x<-90||e.x>510){
-      if(e.kind==='alkash'&&!e.hit){e.dead=true;S.rage++;addP(120,400,'АЛКАШ РАЗБИЛ ПОЛКУ!','#ff7a7a');S.shake=0.3;if(S.rage>=3){S.rage=0;loseLife();}}
-      else if(e.kind==='hand'&&!e.hit){e.dead=true;S.coins=Math.max(0,S.coins-20);addP(160,450,'-20 ₽ УКРАЛИ!','#ff7a7a');SND.err();}
+      if(e.kind==='hand'&&!e.hit){e.dead=true;S.coins=Math.max(0,S.coins-20);addP(160,450,'-20 ₽ УКРАЛИ!','#ff7a7a');SND.err();}
       else e.dead=true;}}
 }
 /* ============ TAP ============ */
@@ -757,8 +736,6 @@ function tap(x,y){
     var dx=x-e.x,dy=y-e.y;
     if(e.kind==='cat'&&dx*dx+dy*dy<900){e.hit=true;e.dead=true;S.coins+=10;addP(e.x,e.y-20,'+10 ₽ КОТИК','#ffd75e');SND.coin();}
     else if(e.kind==='pigeon'&&dx*dx+dy*dy<900){e.hit=true;e.dead=true;S.coins+=25;addP(e.x,e.y-20,'+25 ₽ ГОЛУБЬ','#7ee87e');SND.coin();}
-    else if(e.kind==='alkash'&&Math.abs(dx)<40&&Math.abs(dy)<60){e.hit=true;e.dead=true;S.coins+=15;addP(e.x,e.y-60,'АЛКАШ ПРОГНАН +15','#ffd75e');SND.slap();}
-    else if(e.kind==='glasses'&&dx*dx+dy*dy<800){e.hit=true;e.dead=true;S.coins+=20;addP(e.x,e.y,'+20 ₽ ОЧКИ ЦЕЛЫ','#7ecfe8');SND.coin();}
     else if(e.kind==='seeds'&&Math.abs(dx)<30&&Math.abs(dy)<40){e.hit=true;e.dead=true;S.seedBuff=true;addP(e.x,e.y-40,'ПЕРЕКУС: след. клиент терпеливее','#7ee87e');SND.pop();}
     else if(e.kind==='hand'&&dx>-10&&dx<50&&Math.abs(dy)<30){e.hit=true;e.dead=true;S.coins+=15;addP(e.x,e.y-30,'ШМАЛЬ! +15','#ffd75e');SND.slap();}
   }
