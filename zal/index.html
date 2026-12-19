@@ -54,7 +54,7 @@ var CUST_TYPES=['gopnik','maloletka','zayats','dracula','snegovik','kosmonavt','
 
 /* --- спрайты --- */
 var IMGS={};
-(function(){var L={bg:'art/bg.jpg',babka:'art/babka.png',gopnik:'art/c_gopnik.png',maloletka:'art/c_maloletka.png',zayats:'art/c_zayats.png',dracula:'art/c_dracula.png',snegovik:'art/c_snegovik.png',kosmonavt:'art/c_kosmonavt.png',yaga:'art/c_yaga.png',dedmoroz:'art/c_dedmoroz.png',cat:'art/ev_cat.png',pigeon:'art/ev_pigeon.png'};
+(function(){var L={bg:'art/bg.jpg',gopnik:'art/c_gopnik.png',maloletka:'art/c_maloletka.png',zayats:'art/c_zayats.png',dracula:'art/c_dracula.png',snegovik:'art/c_snegovik.png',kosmonavt:'art/c_kosmonavt.png',yaga:'art/c_yaga.png',dedmoroz:'art/c_dedmoroz.png',cat:'art/ev_cat.png',pigeon:'art/ev_pigeon.png'};
 for(var k in L){var im=new Image();im.src=L[k];IMGS[k]=im;}})();
 function img(k){var im=IMGS[k];return im&&im.complete&&im.naturalWidth?im:null;}
 
@@ -274,165 +274,224 @@ function drawAmbient(t){
       ctx.moveTo(8,syy+1+l2*2.5);ctx.lineTo(3,syy-1+l2*4);
       ctx.moveTo(16,syy+1+l2*2.5);ctx.lineTo(21,syy-1+l2*4);ctx.stroke();}}
 }
-/* --- мимика бабки по полоске времени --- */
-function drawBabkaMimesis(t){
-  if(!C||C.state!=='serve'||!img('babka'))return;
-  var bx=292,by=318; // центр лица на спрайте
-  var r=C.pt/C.T;
-  if(r>0.5){
-    // ЗЕЛЁНАЯ: бабка довольна — румянцы и искорки
-    ctx.globalAlpha=0.32+0.14*Math.sin(t*2.2);
-    ctx.fillStyle='#ff8f7f';
-    ctx.beginPath();ctx.arc(bx-24,by+14,6.5,0,7);ctx.arc(bx+24,by+14,6.5,0,7);ctx.fill();
-    ctx.globalAlpha=1;
-    var tw=Math.sin(t*3.4);
-    if(tw>0.2){ctx.globalAlpha=(tw-0.2)/0.8;
-      txt('✦',bx-58,by-24,15,'#ffe9a8');txt('✧',bx+62,by-8,12,'#fff');ctx.globalAlpha=1;}
-    return;}
-  // хмурые брови — злые дуги над очками
-  ctx.strokeStyle='#4a2f22';ctx.lineWidth=3;ctx.lineCap='round';
-  ctx.beginPath();
-  ctx.moveTo(bx-22,by-16);ctx.lineTo(bx-9,by-10);
-  ctx.moveTo(bx+22,by-16);ctx.lineTo(bx+9,by-10);
-  ctx.moveTo(bx-22,by-16);ctx.lineTo(bx-26,by-9);
-  ctx.moveTo(bx+22,by-16);ctx.lineTo(bx+26,by-9);
-  ctx.stroke();
-  // ЖЁЛТАЯ: нервно вяжет носки или стучит пальцем по столу
-  if(r>0.25){
-    if(C.mim){ // клубок + спицы + носок
-      var a=Math.sin(t*3.2)*0.14;
-      ctx.strokeStyle='#d94f6f';ctx.lineWidth=1.6;
-      ctx.beginPath();ctx.moveTo(282,450);ctx.quadraticCurveTo(292,436,302,440);ctx.stroke();
-      ctx.fillStyle='#d94f6f';ctx.beginPath();ctx.arc(278,456,11,0,7);ctx.fill();
-      ctx.strokeStyle='#a92f4f';ctx.lineWidth=1.3;
-      ctx.beginPath();ctx.arc(278,456,7,0.4,2.8);ctx.stroke();
-      ctx.beginPath();ctx.arc(278,456,7,3.5,5.9);ctx.stroke();
-      ctx.save();ctx.translate(312,440);
-      ctx.fillStyle='#7ecfe8';rr(-2,-4,22,20,4);ctx.fill();
-      ctx.fillStyle='#fff';ctx.fillRect(-2,-4,22,4);
-      ctx.fillStyle='#5ea8c8';rr(11,3,14,17,7);ctx.fill();
-      ctx.strokeStyle='#c9a86a';ctx.lineWidth=3;ctx.lineCap='round';
-      ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(-26,-14);ctx.lineTo(30,9);ctx.stroke();ctx.restore();
-      ctx.save();ctx.rotate(-a);ctx.beginPath();ctx.moveTo(-26,9);ctx.lineTo(30,-14);ctx.stroke();ctx.restore();
-      ctx.restore();
-    }else{ // стучит пальцем по столу
-      var ph=Math.abs(Math.sin(t*8.5));
-      var hy=452-ph*6;
-      ctx.fillStyle='#7a4a8a';rr(298,hy-16,28,16,8);ctx.fill();
-      ctx.fillStyle='#f2c79a';rr(272,hy-6,28,10,5);ctx.fill();
-      ctx.beginPath();ctx.arc(273,hy-1,5,0,7);ctx.fill();
-      if(ph<0.2){ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2;ctx.lineCap='round';
-        ctx.beginPath();ctx.moveTo(258,hy-14);ctx.lineTo(266,hy-7);
-        ctx.moveTo(254,hy);ctx.lineTo(264,hy-1);ctx.stroke();}
-    }
-    return;}
-  // КРАСНАЯ: жесточайшая паника — пот градом, грызёт ногти или бьёт кулаком
-  for(var i=0;i<4;i++){
-    var ph2=((t*0.9+i*0.25)%1);
-    var sx=bx-40+(i%2)*80, sy=by-34+ph2*56;
-    ctx.globalAlpha=(1-ph2)*0.95;
-    ctx.fillStyle='#8fd8ff';
-    ctx.beginPath();ctx.moveTo(sx-3.2,sy);ctx.quadraticCurveTo(sx,sy-11,sx+3.2,sy);
-    ctx.quadraticCurveTo(sx+3.2,sy+4,sx,sy+5.5);ctx.quadraticCurveTo(sx-3.2,sy+4,sx-3.2,sy);ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,0.7)';
-    ctx.beginPath();ctx.arc(sx-1,sy-1,1.2,0,7);ctx.fill();
-    ctx.globalAlpha=1;}
-  if(C.mim){ // грызёт ногти: кисть у рта, трясётся
-    var tr2=Math.sin(t*36)*1.8;
-    ctx.save();ctx.translate(262+tr2,358);ctx.rotate(-0.3);
-    ctx.fillStyle='#f2c79a';rr(-9,-9,34,19,9);ctx.fill();
-    ctx.fillStyle='#f2c79a';
-    for(var f=0;f<3;f++){rr(-26,-11+f*6.5,17,5.5,2.5);ctx.fill();}
-    ctx.strokeStyle='#c98a6a';ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(-5,-3);ctx.lineTo(22,-3);ctx.moveTo(-5,3);ctx.lineTo(22,3);ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2;
-    ctx.globalAlpha=0.4+0.6*Math.abs(Math.sin(t*18));
-    ctx.beginPath();ctx.arc(234,350,7,-0.6,1.8);ctx.stroke();
-    ctx.globalAlpha=1;
-  }else{ // стучит кулаком по столу
-    var ph3=Math.sin(t*7);
-    var hit=Math.max(0,ph3);
-    var hy3=416+hit*20;
-    ctx.fillStyle='#7a4a8a';rr(298,hy3-32,22,28,9);ctx.fill();
-    ctx.fillStyle='#f2c79a';ctx.beginPath();ctx.arc(309,hy3,14,0,7);ctx.fill();
-    ctx.strokeStyle='#c98a6a';ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(300,hy3-3);ctx.lineTo(318,hy3-3);ctx.moveTo(300,hy3+2);ctx.lineTo(318,hy3+2);ctx.stroke();
-    if(ph3>0.55){
-      ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2.5;ctx.lineCap='round';
-      ctx.globalAlpha=(ph3-0.55)/0.45;
-      ctx.beginPath();
-      ctx.moveTo(290,hy3+12);ctx.lineTo(274,hy3+18);
-      ctx.moveTo(328,hy3+12);ctx.lineTo(344,hy3+18);
-      ctx.moveTo(309,hy3+19);ctx.lineTo(309,hy3+30);
-      ctx.stroke();ctx.globalAlpha=1;}
-  }
-}
 function drawBabka(t){
-  var bsp=img('babka');
-  if(bsp){
-    var rageNow=C&&C.state==='serve'&&(C.pt/C.T)<0.35;
-    var shx=rageNow?Math.sin(t*42)*2.5:0;
-    var bw=300,bh=bw*(560/768),by2=505-bh;
-    if(S.bounce>0)by2-=Math.abs(Math.sin(S.bounce*9))*20;
-    ctx.drawImage(bsp,0,0,768,560,235-bw/2+shx,by2,bw,bh);
-    // эмоции: сердечки / пар / крик
-    if(S.fx&&S.fx.t>0){
-      var ft=1-S.fx.t/(S.fx.kind==='hearts'?1.4:1.6);
-      if(S.fx.kind==='hearts'){
-        for(var h3=0;h3<3;h3++){var hx=170+h3*40,hy=300-ft*70-h3*12;
-          ctx.globalAlpha=clamp(S.fx.t,0,1);drawHeart(hx,hy,10+h3*2,'#ff6f9f');ctx.globalAlpha=1;}
-      }else{
-        for(var p3=0;p3<3;p3++){var px=175+p3*35,py=295-ft*60-p3*10;
-          ctx.globalAlpha=clamp(S.fx.t*0.8,0,1);ctx.fillStyle='#c9c9d9';
-          ctx.beginPath();ctx.arc(px,py,6+ft*8,0,7);ctx.fill();ctx.globalAlpha=1;}}}
-    if(rageNow){
-      ctx.fillStyle='#ff5f5f';
-      ctx.globalAlpha=0.7+0.3*Math.sin(t*10);
-      ctx.beginPath();ctx.arc(258,292,5,0,7);ctx.arc(168,296,4,0,7);ctx.fill();ctx.globalAlpha=1;}
-    if(S.yell&&S.yell.t>0){
-      ctx.fillStyle='rgba(255,235,235,0.97)';rr(200,300,236,34,10);ctx.fill();
-      ctx.strokeStyle='#c92f2f';ctx.lineWidth=2;rr(200,300,236,34,10);ctx.stroke();
-      txt(S.yell.text,318,317,13,'#c92f2f');}
-    return;}
-  var b=S.bounce>0?Math.abs(Math.sin(S.bounce*9))*26:Math.sin(t*2.2)*2.5;
-  var x=210,y=402-b;
-  ctx.save();ctx.translate(x,y);
-  // body (coat) behind counter
-  ctx.fillStyle='#7a4a8a';rr(-46,6,92,74,20);ctx.fill();
-  ctx.fillStyle='#5d3a6e';rr(-46,6,92,20,20);ctx.fill();
-  // hump
-  ctx.fillStyle='#7a4a8a';ctx.beginPath();ctx.arc(30,-6,22,0,7);ctx.fill();
-  // head
-  ctx.fillStyle='#f2c79a';ctx.beginPath();ctx.arc(0,-34,27,0,7);ctx.fill();
-  // hair bun
-  ctx.fillStyle='#cfcfcf';ctx.beginPath();ctx.arc(0,-60,12,0,7);ctx.fill();
-  ctx.fillStyle='#e8e8e8';ctx.beginPath();ctx.arc(-24,-44,8,0,7);ctx.arc(24,-44,8,0,7);ctx.fill();
-  // glasses
-  ctx.strokeStyle='#2a2a2a';ctx.lineWidth=3;
-  ctx.fillStyle='rgba(255,255,255,0.5)';
-  ctx.beginPath();ctx.arc(-11,-36,8,0,7);ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.arc(11,-36,8,0,7);ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-3,-36);ctx.lineTo(3,-36);ctx.stroke();
-  // eyes
-  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(-11,-36,2.4,0,7);ctx.arc(11,-36,2.4,0,7);ctx.fill();
-  // smile / grumpy
-  ctx.strokeStyle='#8a4a3a';ctx.lineWidth=2.5;ctx.beginPath();
-  if(S.rage>=2){ctx.arc(0,-20,8,Math.PI+0.4,-0.4);}else{ctx.arc(0,-26,8,0.5,Math.PI-0.5);}
-  ctx.stroke();
-  // scarf
-  ctx.fillStyle='#d94f4f';rr(-24,-4,48,12,6);ctx.fill();
-  // брови хмурятся с ростом злости
-  ctx.strokeStyle='#5a4a4a';ctx.lineWidth=2.5;
-  var br=2+S.rage*2;
-  ctx.beginPath();ctx.moveTo(-17,-48+br);ctx.lineTo(-6,-47);ctx.moveTo(17,-48+br);ctx.lineTo(6,-47);ctx.stroke();
-  // рука машет после удачной сдачи
-  if(S.wave>0){
-    ctx.save();ctx.translate(38,16);ctx.rotate(-2+Math.sin(S.wave*13)*0.35);
-    ctx.fillStyle='#7a4a8a';rr(0,-7,36,14,7);ctx.fill();
-    ctx.fillStyle='#f2c79a';ctx.beginPath();ctx.arc(38,0,8,0,7);ctx.fill();
+  var E=S.emo||{nerv:0,panic:0,grin:0,blink:1};
+  var bob=Math.sin(S.animT*1.7)*1.6+(S.bounce>0?-Math.abs(Math.sin(S.bounce*9))*14:0);
+  var panikShake=(C&&C.state==='serve')?E.panic*Math.sin(S.animT*41)*1.6:0;
+  var cx=265+panikShake, hy=340+bob;
+  var act='idle';
+  if(S.scene==='play'&&C&&C.state==='serve'){
+    if(E.panic>0.4)act=C.mim?'bite':'fist';
+    else if(E.nerv>0.4)act=C.mim?'knit':'tap';}
+
+  /* --- руки (под головой, но рукава до плеч) --- */
+  function sleeve(x1,y1,x2,y2){
+    ctx.strokeStyle='#7a4a8a';ctx.lineWidth=14;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    ctx.strokeStyle='#8f5a9f';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(x1,y1-3);ctx.lineTo(x2,y2-3);ctx.stroke();}
+  function palm(x,y,rot){
+    ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+    ctx.fillStyle='#f2c79a';rr(-9,-7,20,15,7);ctx.fill();
+    for(var f=0;f<3;f++){rr(8,-7+f*5,9,4,2);ctx.fill();}
+    ctx.strokeStyle='#c98a6a';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-4,-2);ctx.lineTo(8,-2);ctx.moveTo(-4,2);ctx.lineTo(8,2);ctx.stroke();
     ctx.restore();}
+
+  // левая рука: лежит на прилавке (вяжет — держит спицу)
+  if(act==='knit')sleeve(cx-50,414,cx+6,436);else sleeve(cx-50,414,cx-42,448);
+  // правая рука: по действию
+  if(act==='bite')sleeve(cx+48,414,cx+8,370);
+  else if(act==='fist')sleeve(cx+48,414,cx+34,444);
+  else if(act==='knit')sleeve(cx+52,414,cx+30,436);
+  else sleeve(cx+48,414,cx+36,448);
+
+  // тело с дыханием
+  var br=1+0.012*Math.sin(S.animT*1.7);
+  ctx.save();ctx.translate(cx,505);ctx.scale(1,br);ctx.translate(-cx,-505);
+  ctx.fillStyle='#7a4a8a';rr(cx-63,398,126,110,26);ctx.fill();
+  ctx.fillStyle='#6a3f7a';rr(cx-63,398,126,26,26);ctx.fill();
+  ctx.fillStyle='#5d3a6e';
+  for(var bn=0;bn<3;bn++){ctx.beginPath();ctx.arc(cx-2,436+bn*19,3,0,7);ctx.fill();}
+  ctx.fillStyle='#d94f4f';rr(cx-30,394,60,15,8);ctx.fill();
+  ctx.fillStyle='#b93a3a';rr(cx-6,406,12,18,5);ctx.fill();
   ctx.restore();
+  ctx.fillStyle='#fff3dd';rr(cx-38,438,76,68,10);ctx.fill();
+  ctx.fillStyle='#e8d9b8';rr(cx-20,468,40,22,6);ctx.fill();
+  ctx.strokeStyle='#d9c9a8';ctx.lineWidth=1.5;rr(cx-20,468,40,22,6);ctx.stroke();
+
+  /* --- голова --- */
+  ctx.fillStyle='#e8b183';rr(cx-9,hy+24,18,20,6);ctx.fill();
+  ctx.fillStyle='#f2c79a';ctx.beginPath();ctx.ellipse(cx,hy,33,36,0,0,7);ctx.fill();
+  // румянцы
+  ctx.globalAlpha=(0.2+0.4*E.grin)*(1-E.nerv*0.6)*(1-E.panic);
+  ctx.fillStyle='#ff9f8f';
+  ctx.beginPath();ctx.arc(cx-22,hy+10,6.5,0,7);ctx.arc(cx+20,hy+10,6.5,0,7);ctx.fill();
+  ctx.globalAlpha=1;
+  // морщинки лба (глубже с нервозностью)
+  ctx.strokeStyle='rgba(190,140,110,0.65)';ctx.lineWidth=1.2;
+  var wr=1+E.nerv*1.8+E.panic*1.2;
+  ctx.beginPath();ctx.moveTo(cx-11,hy-28);ctx.quadraticCurveTo(cx,hy-28-wr,cx+9,hy-28);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-9,hy-22);ctx.quadraticCurveTo(cx+1,hy-22-wr,cx+8,hy-22);ctx.stroke();
+  // нос (лицом к клиенту, влево)
+  ctx.strokeStyle='#d9a075';ctx.lineWidth=2.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx-15,hy+4);ctx.quadraticCurveTo(cx-18,hy+11,cx-13,hy+14);ctx.stroke();
+
+  /* глаза */
+  var eyeOpen=(0.12+0.88*E.blink)*(1-E.grin*0.85);
+  if(E.panic>0.4)eyeOpen=Math.max(eyeOpen,0.85);
+  var lookx=clamp(((C?C.x:100)-(cx-16))*0.02,-2.6,2.6);
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.ellipse(cx-16,hy-5,7,Math.max(1,5.4*eyeOpen),0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+14,hy-5,7,Math.max(1,5.4*eyeOpen),0,0,7);ctx.fill();
+  if(eyeOpen>0.3&&E.grin<0.5){
+    ctx.fillStyle='#2a2a2a';
+    ctx.beginPath();ctx.arc(cx-16+lookx,hy-4.2,3,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(cx+14+lookx,hy-4.2,3,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.95)';
+    ctx.beginPath();ctx.arc(cx-15+lookx,hy-5.6,1,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(cx+15+lookx,hy-5.6,1,0,7);ctx.fill();
+  }else if(E.grin>=0.5){
+    ctx.strokeStyle='#2a2a2a';ctx.lineWidth=2.4;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(cx-16,hy-1,5.5,Math.PI*1.12,Math.PI*1.88);ctx.stroke();
+    ctx.beginPath();ctx.arc(cx+14,hy-1,5.5,Math.PI*1.12,Math.PI*1.88);ctx.stroke();
+  }
+  // очки
+  ctx.strokeStyle='#3a3a3a';ctx.lineWidth=2.8;
+  ctx.beginPath();ctx.arc(cx-16,hy-5,12,0,7);ctx.stroke();
+  ctx.beginPath();ctx.arc(cx+14,hy-5,12,0,7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-4,hy-5);ctx.lineTo(cx+2,hy-5);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-28,hy-6);ctx.lineTo(cx-32,hy-7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx+26,hy-6);ctx.lineTo(cx+30,hy-7);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.45)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(cx-18,hy-7,7,Math.PI*0.9,Math.PI*1.35);ctx.stroke();
+
+  /* брови: тревога — внутренние концы вверх, паника — вниз + дрожь */
+  var worry=E.nerv*(1-E.panic),pan=E.panic;
+  var tr3=Math.sin(S.animT*26)*0.9*pan;
+  ctx.strokeStyle='#c4c4c4';ctx.lineWidth=4.6;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx-28,hy-25-pan*2);ctx.lineTo(cx-5,hy-22-worry*4.5+pan*6+tr3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx+26,hy-25-pan*2);ctx.lineTo(cx+3,hy-22-worry*4.5+pan*6-tr3);ctx.stroke();
+
+  /* волосы: пучок + пряди покачиваются */
+  var swv=Math.sin(S.animT*1.9)*1.4;
+  ctx.fillStyle='#e0e0e0';
+  ctx.beginPath();ctx.ellipse(cx-34+swv*0.4,hy+4,8,18,0.28,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx+32+swv*0.4,hy+4,8,18,-0.28,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(cx-3,hy-20,24,Math.PI*0.95,Math.PI*1.98);ctx.fill();
+  ctx.fillStyle='#d0d0d0';ctx.beginPath();ctx.arc(cx,hy-40,17,0,7);ctx.fill();
+  ctx.strokeStyle='#b5b5b5';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.arc(cx,hy-40,11,0.3,2.7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-10,hy-48);ctx.quadraticCurveTo(cx,hy-54,cx+10,hy-48);ctx.stroke();
+
+  /* рот */
+  var mx=cx-6,my=hy+27;
+  if(pan>0.35){
+    var wail=Math.sin(S.animT*23)*1.8*pan;
+    ctx.fillStyle='#5a1f24';
+    ctx.beginPath();ctx.ellipse(mx+wail,my,8+pan*3.5,5+pan*8,0,0,7);ctx.fill();
+    ctx.fillStyle='#fff';rr(mx-7+wail,my-6-pan*3.5,14,5,2);ctx.fill();
+    ctx.fillStyle='#c9566a';ctx.beginPath();ctx.ellipse(mx+wail,my+5+pan*2.5,5.5,3+pan*2.5,0,0,7);ctx.fill();
+  }else{
+    var smile=clamp((1-E.nerv)*(1-pan)*0.55+E.grin*1.2,0,1.4);
+    ctx.strokeStyle='#8a4a3a';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(mx-11,my);
+    ctx.quadraticCurveTo(mx,my-3+smile*10,mx+11,my);ctx.stroke();
+    if(E.grin>0.45){ctx.fillStyle='#fff';rr(mx-8,my-3,16,5,2);ctx.fill();}
+  }
+
+  /* пот */
+  for(var i2=0;i2<S.sweat.length;i2++){var w=S.sweat[i2];
+    ctx.globalAlpha=clamp(w.t,0,1)*0.95;
+    ctx.fillStyle='#8fd8ff';
+    ctx.beginPath();ctx.moveTo(w.x-3,w.y);ctx.quadraticCurveTo(w.x,w.y-10,w.x+3,w.y);
+    ctx.quadraticCurveTo(w.x+3,w.y+4,w.x,w.y+5.5);ctx.quadraticCurveTo(w.x-3,w.y+4,w.x-3,w.y);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.8)';
+    ctx.beginPath();ctx.arc(w.x-1,w.y-1,1.1,0,7);ctx.fill();
+    ctx.globalAlpha=1;}
+
+  /* кисти по действию */
+  if(act==='knit'){
+    var kn=Math.sin(S.animT*4),kn2=Math.sin(S.animT*4+Math.PI);
+    ctx.fillStyle='#d94f6f';ctx.beginPath();ctx.arc(cx-20,458,9,0,7);ctx.fill();
+    ctx.strokeStyle='#a92f4f';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.arc(cx-20,458,5.5,0.4,2.8);ctx.stroke();
+    ctx.beginPath();ctx.arc(cx-20,458,5.5,3.5,5.9);ctx.stroke();
+    ctx.strokeStyle='#d94f6f';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(cx-14,452);ctx.quadraticCurveTo(cx+2,440,cx+12,436);ctx.stroke();
+    palm(cx+4,438,-0.3);palm(cx+28,438,0.25);
+    ctx.strokeStyle='#c9a86a';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.save();ctx.translate(cx+18,434);ctx.rotate(kn*0.22);
+    ctx.beginPath();ctx.moveTo(-24,-10);ctx.lineTo(26,8);ctx.stroke();ctx.restore();
+    ctx.save();ctx.translate(cx+18,434);ctx.rotate(kn2*0.22);
+    ctx.beginPath();ctx.moveTo(-24,8);ctx.lineTo(26,-10);ctx.stroke();ctx.restore();
+    var sh=18+32*E.sock;
+    ctx.fillStyle='#7ecfe8';rr(cx+8,440,20,sh,4);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(cx+8,440,20,5);
+    ctx.fillStyle='#5ea8c8';rr(cx+18,440+sh-11,13,11,6);ctx.fill();
+    if(Math.abs(kn)>0.93){ctx.globalAlpha=(Math.abs(kn)-0.93)/0.07;
+      txt('\u2726',cx+42,418,12,'#ffe9a8');ctx.globalAlpha=1;}
+  }else if(act==='tap'){
+    var tp=(S.animT%0.55)/0.55,ty2=452;
+    if(tp<0.55){var q=tp/0.55;ty2=452-9*(1-(1-q)*(1-q));}
+    else if(tp<0.72){var q2=(tp-0.55)/0.17;ty2=452-9*(1-q2)*(1-q2);}
+    ctx.save();ctx.translate(cx+36,ty2);ctx.rotate(-0.15);
+    ctx.fillStyle='#f2c79a';rr(-9,-7,20,15,7);ctx.fill();
+    for(var f2=0;f2<3;f2++){rr(8,-7+f2*5,9,4,2);ctx.fill();}
+    ctx.fillStyle='#f2c79a';rr(-3,-16,7,12,3);ctx.fill();
+    ctx.beginPath();ctx.arc(0.5,-16,3.5,0,7);ctx.fill();
+    ctx.restore();
+    if(tp>=0.72&&tp<0.9){ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2;ctx.lineCap='round';
+      ctx.globalAlpha=1-(tp-0.72)/0.18;
+      ctx.beginPath();ctx.moveTo(cx+18,446);ctx.lineTo(cx+26,452);
+      ctx.moveTo(cx+14,456);ctx.lineTo(cx+24,456);ctx.stroke();ctx.globalAlpha=1;}
+  }else if(act==='bite'){
+    var tr2=Math.sin(S.animT*37)*1.1+Math.sin(S.animT*23)*0.7;
+    ctx.save();ctx.translate(cx-4+tr2*0.6,hy+26+tr2*0.4);ctx.rotate(-0.5);
+    ctx.fillStyle='#f2c79a';rr(-9,-8,22,17,8);ctx.fill();
+    for(var f3=0;f3<3;f3++){var wig=Math.sin(S.animT*13+f3*1.7)*0.9;
+      rr(-20,-9+f3*5.5+wig,12,5,2.5);ctx.fill();}
+    ctx.strokeStyle='#c98a6a';ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.moveTo(-5,-3);ctx.lineTo(10,-3);ctx.moveTo(-5,2);ctx.lineTo(10,2);ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle='#ffe9a8';ctx.lineWidth=1.8;
+    ctx.globalAlpha=0.35+0.65*Math.abs(Math.sin(S.animT*17));
+    ctx.beginPath();ctx.arc(cx-26,hy+20,6,-0.6,1.8);ctx.stroke();
+    ctx.globalAlpha=1;
+  }else if(act==='fist'){
+    var fp=(S.animT%1.2)/1.2,fy2=448;
+    if(fp<0.35){var q3=fp/0.35;fy2=448-16*(1-(1-q3)*(1-q3));}
+    else if(fp<0.5){var q4=(fp-0.35)/0.15;fy2=432+16*q4*q4;}
+    ctx.fillStyle='#f2c79a';ctx.beginPath();ctx.arc(cx+36,fy2,13,0,7);ctx.fill();
+    ctx.strokeStyle='#c98a6a';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(cx+27,fy2-3);ctx.lineTo(cx+45,fy2-3);
+    ctx.moveTo(cx+27,fy2+2);ctx.lineTo(cx+45,fy2+2);ctx.stroke();
+    if(fp>=0.5&&fp<0.75){ctx.strokeStyle='#ffe9a8';ctx.lineWidth=2.5;ctx.lineCap='round';
+      ctx.globalAlpha=1-(fp-0.5)/0.25;
+      ctx.beginPath();
+      ctx.moveTo(cx+22,fy2+12);ctx.lineTo(cx+8,fy2+18);
+      ctx.moveTo(cx+50,fy2+12);ctx.lineTo(cx+64,fy2+18);
+      ctx.moveTo(cx+36,fy2+16);ctx.lineTo(cx+36,fy2+27);
+      ctx.stroke();ctx.globalAlpha=1;}
+  }else{
+    palm(cx-40,448,0.12);
+    palm(cx+38,448,-0.12);
+  }
+
+  /* эффекты: сердечки / пар / крик */
+  if(S.fx&&S.fx.t>0){
+    var ft=1-S.fx.t/(S.fx.kind==='hearts'?1.4:1.6);
+    if(S.fx.kind==='hearts'){
+      for(var h3=0;h3<3;h3++){var hx=cx-42+h3*36,hyy=hy-36-ft*56-h3*10;
+        ctx.globalAlpha=clamp(S.fx.t,0,1);drawHeart(hx,hyy,9+h3*2,'#ff6f9f');ctx.globalAlpha=1;}
+    }else{
+      for(var p3=0;p3<3;p3++){var px=cx-38+p3*32,py=hy-40-ft*48-p3*9;
+        ctx.globalAlpha=clamp(S.fx.t*0.8,0,1);ctx.fillStyle='#c9c9d9';
+        ctx.beginPath();ctx.arc(px,py,6+ft*8,0,7);ctx.fill();ctx.globalAlpha=1;}}}
+  if(S.yell&&S.yell.t>0){
+    ctx.fillStyle='rgba(255,235,235,0.97)';rr(cx-70,hy-58,236,34,10);ctx.fill();
+    ctx.strokeStyle='#c92f2f';ctx.lineWidth=2;rr(cx-70,hy-58,236,34,10);ctx.stroke();
+    txt(S.yell.text,cx+48,hy-41,13,'#c92f2f');}
 }
 function drawCustomer(t){
   if(!C)return;
@@ -786,6 +845,38 @@ function update(dt){
   if(C&&C.state==='serve'&&(C.pt/C.T)<0.35){
     S.yellT=(S.yellT||0)+dt;
     if(S.yellT>1.6){S.yellT=0;if(!S.yell||S.yell.t<=0)S.yell={t:1.2,text:pickQ(YELLS)};}}else S.yellT=0;
+  // эмоциональный контроллер бабки (плавные переходы)
+  if(!S.emo)S.emo={nerv:0,panic:0,grin:0,blink:1,blinkT:2,sock:0,sockCust:null};
+  if(!S.sweat)S.sweat=[];
+  (function(){
+    var tn=0,tp=0,tg=0;
+    if(S.scene==='play'&&C&&C.state==='serve'){
+      var r=C.pt/C.T;
+      tn=clamp((0.62-r)/0.27,0,1);
+      tp=clamp((0.32-r)/0.17,0,1);}
+    if(S.fx&&S.fx.kind==='hearts'&&S.fx.t>0)tg=1;
+    var E=S.emo,k=Math.min(1,dt*5);
+    E.nerv+=(tn-E.nerv)*k;
+    E.panic+=(tp-E.panic)*k;
+    if(tg===1)E.grin+=(1-E.grin)*Math.min(1,dt*10);
+    else E.grin=Math.max(0,E.grin-dt*2.5);
+    // моргание (в панике глаза широко, реже мигает)
+    E.blinkT-=dt;
+    if(E.blinkT<=0){E.blink=0.05;E.blinkT=2.4+Math.random()*2+E.panic*3;}
+    if(E.blink<1)E.blink=Math.min(1,E.blink+dt/0.14);
+    // носок растёт пока нервно вяжет
+    if(S.scene==='play'&&C&&C.state==='serve'&&C.pt/C.T<0.62&&C.pt/C.T>0.26){
+      if(E.sockCust!==C){E.sockCust=C;E.sock=0.2;}
+      E.sock=Math.min(1,E.sock+dt*0.07);}
+    // пот в панике
+    S.animT=(S.animT||0)+dt;
+    var headY=340+Math.sin(S.animT*1.7)*1.6;
+    if(E.panic>0.2&&Math.random()<dt*4*E.panic){
+      S.sweat.push({x:Math.random()<0.5?R(229,237):R(295,303),y:R(headY-18,headY-6),vy:R(20,45),t:2.2});}
+    for(var i=S.sweat.length-1;i>=0;i--){var w=S.sweat[i];
+      w.vy+=160*dt;w.y+=w.vy*dt;w.x+=Math.sin(w.y*0.09)*0.35;w.t-=dt;
+      if(w.t<=0||w.y>436)S.sweat.splice(i,1);}
+  })();
   if(S.bounce>0)S.bounce-=dt;
   if(S.slow>0)S.slow-=dt;
   if(S.scene!=='play')return;
@@ -871,7 +962,7 @@ function loop(ts){
   ctx.save();
   if(S.shake>0)ctx.translate(R(-4,4),R(-4,4));
   drawBG(t);drawBabka(t);drawItemsOnCounter();drawCustomer(t);drawEvents(t);drawPatience();drawOptionsPanel();
-  drawHUD(t);drawQuip();drawBabkaMimesis(t);drawParticles(dt);drawScenes(t);
+  drawHUD(t);drawQuip();drawParticles(dt);drawScenes(t);
   ctx.restore();
   requestAnimationFrame(loop);
 }
