@@ -72,6 +72,15 @@ var QUIPS_OK_C={
  maloletka:['Изи! Спасибо','Ты лучшая, без кап']};
 var QUIPS_BAD_B=['Ёлки-матрёшки!','Ох, тро-э-э-еточки!','Батюшки-светы!','Ты чего творишь, голубчик?!','Ёкарный бабай!','Ой, дура-то какая...'];
 var YELLS=['БЫСТРЕЕ!!','ЧЁ ТАМ КОПАЕШЬСЯ?!','ОЧЕРЕДЬ НЕ РЕЗИНОВАЯ!','Я ТУТ ДО ПЕНСИИ СТОЯТЬ БУДУ?!','ПОТОМ ЗА КОЛБАСОЙ!'];
+var INTRO_C={
+ gopnik:['Эй, бабуля, гони монету!','Королева, пробивай, я в деле','Тут пахнет сдачей. Моя?'],
+ maloletka:['Скидка по приколу есть?','Баб, быстрее, клан ждёт','Я за чипсами. И по фану'],
+ zayats:['За морковкой! И за вот этим всем','Не опаздываю — прыгаю по расписанию'],
+ dracula:['Добрый... день? Ночь? Неважно.','Кофе. Второй. Третий.','Ночью был — забыл зачем. Колбаса!'],
+ snegovik:['Где морозилка?! Я таю!','Продаёте холод? Срочно!'],
+ kosmonavt:['Земля, я в очереди!','В невесомости сдача не посчитается'],
+ yaga:['Пробивай, ступа ждёт','Метлу не смотри. Она не та'],
+ dedmoroz:['Ёлки продаёте? А жаль.','Мешок пустой, карманы полные','Список детей забыл. Давай чай']};
 var QUIPS_BAD_C=['Бабуля, я ж с миром!','Это мне последнее было!','Запишу вас в чёрный список!','Мама говорила: не ходи сюда...'];
 
 /* --- particles / popups --- */
@@ -138,13 +147,13 @@ function serveOK(){
   addP(210,420,'+'+gain+' ₽',fast?'#7ee87e':'#ffe27a');
   if(fast)addP(210,392,'БЫСТРО!','#7ee87e');
   SND.coin();addBurst(320,480,'#ffd75e');S.wave=0.9;S.fx={kind:'hearts',t:1.4};
-  S.quip={t:2.8,b:pickQ(QUIPS_OK_B),c:pickQ(QUIPS_OK_C[C.type]||QUIPS_OK_C.gopnik)};
+  S.quip={t:4.6,b:pickQ(QUIPS_OK_B),c:pickQ(QUIPS_OK_C[C.type]||QUIPS_OK_C.gopnik)};
   if(S.combo%5===0){S.x2=3;S.slow=8;S.bounce=1.2;SND.win();addP(210,360,'БАТУТ! x2 МОНЕТ','#7ee87e');}
   C.state='walkout';C.happy=true;E.forEach(function(e){if(e.kind==='hand')e.dead=true;});
 }
 function serveBad(){
   S.combo=0;S.rage++;S.shake=0.4;SND.err();S.fx={kind:'puffs',t:1.6};
-  S.quip={t:2.2,b:pickQ(QUIPS_BAD_B),c:pickQ(QUIPS_BAD_C)};
+  S.quip={t:3.6,b:pickQ(QUIPS_BAD_B),c:pickQ(QUIPS_BAD_C)};
   addP(210,420,'СДАЧА: '+C.change+' ₽','#ff7a7a');
   C.shown=C.change;setTimeout(function(){if(C)C.shown='';},1100);
   if(S.rage>=3){S.rage=0;loseLife();}
@@ -264,7 +273,7 @@ function drawBabka(t){
     var shx=rageNow?Math.sin(t*42)*2.5:0;
     var bw=300,bh=bw*(560/768),by2=505-bh;
     if(S.bounce>0)by2-=Math.abs(Math.sin(S.bounce*9))*20;
-    ctx.drawImage(bsp,0,0,768,560,210-bw/2+shx,by2,bw,bh);
+    ctx.drawImage(bsp,0,0,768,560,235-bw/2+shx,by2,bw,bh);
     // эмоции: сердечки / пар / крик
     if(S.fx&&S.fx.t>0){
       var ft=1-S.fx.t/(S.fx.kind==='hearts'?1.4:1.6);
@@ -280,9 +289,9 @@ function drawBabka(t){
       ctx.globalAlpha=0.7+0.3*Math.sin(t*10);
       ctx.beginPath();ctx.arc(258,292,5,0,7);ctx.arc(168,296,4,0,7);ctx.fill();ctx.globalAlpha=1;}
     if(S.yell&&S.yell.t>0){
-      ctx.fillStyle='rgba(255,235,235,0.97)';rr(210-118,246,236,34,10);ctx.fill();
-      ctx.strokeStyle='#c92f2f';ctx.lineWidth=2;rr(210-118,246,236,34,10);ctx.stroke();
-      txt(S.yell.text,210,263,14,'#c92f2f');}
+      ctx.fillStyle='rgba(255,235,235,0.97)';rr(200,300,236,34,10);ctx.fill();
+      ctx.strokeStyle='#c92f2f';ctx.lineWidth=2;rr(200,300,236,34,10);ctx.stroke();
+      txt(S.yell.text,318,317,13,'#c92f2f');}
     return;}
   var b=S.bounce>0?Math.abs(Math.sin(S.bounce*9))*26:Math.sin(t*2.2)*2.5;
   var x=210,y=402-b;
@@ -593,20 +602,25 @@ function drawChangePanel(){
   ctx.fillStyle='#5e4a3a';rr(326,672,82,46,10);ctx.fill();
   txt('СБРОС',367,695,15,'#fff');
 }
-function bubble(x,y,w,h,who){
-  ctx.fillStyle='rgba(255,255,255,0.96)';rr(x-w/2,y-h/2,w,h,12);ctx.fill();
-  ctx.fillStyle=who==='b'?'#7a4a8a':'#4f8ac9';
-  ctx.beginPath();var dx=who==='b'?-w/4:w/4;
-  ctx.moveTo(x+dx-7,y+h/2);ctx.lineTo(x+dx+7,y+h/2);ctx.lineTo(x+dx,y+h/2+10);ctx.fill();
+function sayBubble(x,y,w,h,tx,ty,text,col){
+  // хвост к рту
+  var dx2=clamp(tx,x-w/2+16,x+w/2-16);
+  ctx.fillStyle='rgba(255,255,255,0.97)';
+  ctx.beginPath();ctx.moveTo(dx2-9,y+h/2-4);ctx.lineTo(dx2+9,y+h/2-4);ctx.lineTo(tx,ty);ctx.closePath();ctx.fill();
+  rr(x-w/2,y-h/2,w,h,12);ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=2;rr(x-w/2,y-h/2,w,h,12);ctx.stroke();
+  txt(text,x,y+1,11.5,col);
 }
 function drawQuip(){
-  if(!S.quip||S.quip.t<=0||S.scene!=='play')return;
-  var a=clamp(S.quip.t/0.4,0,1);ctx.globalAlpha=a;
-  bubble(140,132,240,40,'b');
-  txt(S.quip.b,140,132,12,'#3a2a4a');
-  bubble(276,182,264,40,'c');
-  txt(S.quip.c,276,182,11,'#2a3a5a');
-  ctx.globalAlpha=1;
+  if(S.scene!=='play')return;
+  var a;
+  if(S.quip&&S.quip.t>0){a=clamp(S.quip.t/0.5,0,1);ctx.globalAlpha=a;
+    sayBubble(322,298,220,40,245,352,S.quip.b,'#7a3a8a');
+    sayBubble(112,358,216,42,100,452,S.quip.c,'#3a5a9a');
+    ctx.globalAlpha=1;}
+  if(S.intro&&S.intro.t>0){a=clamp(S.intro.t/0.5,0,1);ctx.globalAlpha=a;
+    sayBubble(112,358,216,42,100,452,S.intro.text,'#3a5a9a');
+    ctx.globalAlpha=1;}
 }
 function drawParticles(dt){
   for(var i=0;i<P.length;i++){var p=P[i];p.t-=dt;if(p.t<=0){P.splice(i,1);i--;continue;}
@@ -662,6 +676,7 @@ function update(dt){
   if(S.quip&&S.quip.t>0)S.quip.t-=dt;
   if(S.fx&&S.fx.t>0)S.fx.t-=dt;
   if(S.yell&&S.yell.t>0)S.yell.t-=dt;
+  if(S.intro&&S.intro.t>0)S.intro.t-=dt;
   // бабка орёт, когда времени мало
   if(C&&C.state==='serve'&&(C.pt/C.T)<0.35){
     S.yellT=(S.yellT||0)+dt;
@@ -678,11 +693,12 @@ function update(dt){
     }
   }else if(C.state==='walkin'){
     C.x+=230*dt;
-    if(C.x>=150){C.state='serve';C.pt=C.T;}
+    if(C.x>=100){C.state='serve';C.pt=C.T;
+      S.intro={t:3.4,text:pickQ(INTRO_C[C.type]||INTRO_C.gopnik)};}
   }else if(C.state==='serve'){
     var spd=S.slow>0?0.55:1;
     C.pt-=dt*spd;
-    if(C.pt<=0){S.quip={t:2.2,b:'Эх, недождался...',c:'Всё, я к конкурентам!'};loseLife();}
+    if(C.pt<=0){S.quip={t:3.6,b:'Эх, недождался...',c:'Всё, я к конкурентам!'};loseLife();}
   }else if(C.state==='walkout'){
     C.x+=(C.happy?200:320)*dt;
     if(C.x>480){S.custLeft--;C=null;S.gap=1.1;if(Math.random()<0.8)spawnGapEvent();}
