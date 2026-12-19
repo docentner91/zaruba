@@ -50,11 +50,11 @@ custLeft:0,gap:0,x2:0,slow:0,bounce:0,seedBuff:false,continueUsed:false,shake:0}
 var C=null,E=[],P=[],GOODS=[['ХЛЕБ',42],['МОЛОКО',89],['ВОДКА «ЗАПОЙ»',299],['СЕМЕЧКИ',75],['ЭНЕРГЕТИК',129],['ЧИПСЫ',95],['СИГАРЕТЫ',180],['ШОКОЛАДКА',110],['ПИВО',89],['КОЛБАСА',340],['СГУЩЁНКА',115],['ТУШЁНКА',210],['ВОДА',45],['КЕФИР',99]];
 var NOTES=[100,200,500,1000,5000];
 var DENOMS=[500,200,100,50,10,5,2,1];
-var CUST_TYPES=['ded','woman','gopnik','maloletka','zayats','dracula','snegovik','kosmonavt'];
+var CUST_TYPES=['gopnik','maloletka','zayats','dracula','snegovik','kosmonavt','yaga','dedmoroz'];
 
 /* --- спрайты --- */
 var IMGS={};
-(function(){var L={bg:'art/bg.jpg',babka:'art/babka.png',ded:'art/c_ded.png',woman:'art/c_woman.png',gopnik:'art/c_gopnik.png',maloletka:'art/c_maloletka.png',zayats:'art/c_zayats.png',dracula:'art/c_dracula.png',snegovik:'art/c_snegovik.png',kosmonavt:'art/c_kosmonavt.png',cat:'art/ev_cat.png',pigeon:'art/ev_pigeon.png'};
+(function(){var L={bg:'art/bg.jpg',babka:'art/babka.png',gopnik:'art/c_gopnik.png',maloletka:'art/c_maloletka.png',zayats:'art/c_zayats.png',dracula:'art/c_dracula.png',snegovik:'art/c_snegovik.png',kosmonavt:'art/c_kosmonavt.png',yaga:'art/c_yaga.png',dedmoroz:'art/c_dedmoroz.png',cat:'art/ev_cat.png',pigeon:'art/ev_pigeon.png'};
 for(var k in L){var im=new Image();im.src=L[k];IMGS[k]=im;}})();
 function img(k){var im=IMGS[k];return im&&im.complete&&im.naturalWidth?im:null;}
 
@@ -66,12 +66,12 @@ var QUIPS_OK_C={
  dracula:['Благодарю… днём бодрствовать тяжело','Кровь не берёте? А жаль'],
  snegovik:['Я пока в очереди стоял — подтаял','Зима близко, бабуля'],
  kosmonavt:['МКС вам привет передаёт!','На Земле сдача вкуснее'],
- ded:['Спасибо, голубушка','Ты — честный человек!'],
- woman:['Бабуля, алаверды!','Как вам это удаётся?!'],
+ yaga:['Хм... летать можно. Сдача точная!','Не ведьма я, а покупательница!'],
+ dedmoroz:['До Нового Года готовлюсь... потею','Мешок пустой, но сдача полная'],
  gopnik:['Нормально базаришь, бабка','Респект, королева'],
- maloletka:['Изи! Спасибо','Ты лучшая, без кап'],
- major:['Мелочь — а приятно','Деньги любят счёт']};
-var QUIPS_BAD_B=['Я тебе не банкомат!','Чё за сдачу несёшь?!','Ох, голова моя...','Глазки разуй!'];
+ maloletka:['Изи! Спасибо','Ты лучшая, без кап']};
+var QUIPS_BAD_B=['Ёлки-матрёшки!','Ох, тро-э-э-еточки!','Батюшки-светы!','Ты чего творишь, голубчик?!','Ёкарный бабай!','Ой, дура-то какая...'];
+var YELLS=['БЫСТРЕЕ!!','ЧЁ ТАМ КОПАЕШЬСЯ?!','ОЧЕРЕДЬ НЕ РЕЗИНОВАЯ!','Я ТУТ ДО ПЕНСИИ СТОЯТЬ БУДУ?!','ПОТОМ ЗА КОЛБАСОЙ!'];
 var QUIPS_BAD_C=['Бабуля, я ж с миром!','Это мне последнее было!','Запишу вас в чёрный список!','Мама говорила: не ходи сюда...'];
 
 /* --- particles / popups --- */
@@ -137,13 +137,13 @@ function serveOK(){
   S.coins+=gain;S.today+=gain;S.combo++;
   addP(210,420,'+'+gain+' ₽',fast?'#7ee87e':'#ffe27a');
   if(fast)addP(210,392,'БЫСТРО!','#7ee87e');
-  SND.coin();addBurst(320,480,'#ffd75e');S.wave=0.9;
-  S.quip={t:2.8,b:pickQ(QUIPS_OK_B),c:pickQ(QUIPS_OK_C[C.type]||QUIPS_OK_C.ded)};
+  SND.coin();addBurst(320,480,'#ffd75e');S.wave=0.9;S.fx={kind:'hearts',t:1.4};
+  S.quip={t:2.8,b:pickQ(QUIPS_OK_B),c:pickQ(QUIPS_OK_C[C.type]||QUIPS_OK_C.gopnik)};
   if(S.combo%5===0){S.x2=3;S.slow=8;S.bounce=1.2;SND.win();addP(210,360,'БАТУТ! x2 МОНЕТ','#7ee87e');}
   C.state='walkout';C.happy=true;E.forEach(function(e){if(e.kind==='hand')e.dead=true;});
 }
 function serveBad(){
-  S.combo=0;S.rage++;S.shake=0.4;SND.err();
+  S.combo=0;S.rage++;S.shake=0.4;SND.err();S.fx={kind:'puffs',t:1.6};
   S.quip={t:2.2,b:pickQ(QUIPS_BAD_B),c:pickQ(QUIPS_BAD_C)};
   addP(210,420,'СДАЧА: '+C.change+' ₽','#ff7a7a');
   C.shown=C.change;setTimeout(function(){if(C)C.shown='';},1100);
@@ -259,7 +259,31 @@ function drawAmbient(t){
 }
 function drawBabka(t){
   var bsp=img('babka');
-  if(bsp){var bw=300,bh=bw*(560/768);ctx.drawImage(bsp,0,0,768,560,210-bw/2,505-bh,bw,bh);return;}
+  if(bsp){
+    var rageNow=C&&C.state==='serve'&&(C.pt/C.T)<0.35;
+    var shx=rageNow?Math.sin(t*42)*2.5:0;
+    var bw=300,bh=bw*(560/768),by2=505-bh;
+    if(S.bounce>0)by2-=Math.abs(Math.sin(S.bounce*9))*20;
+    ctx.drawImage(bsp,0,0,768,560,210-bw/2+shx,by2,bw,bh);
+    // эмоции: сердечки / пар / крик
+    if(S.fx&&S.fx.t>0){
+      var ft=1-S.fx.t/(S.fx.kind==='hearts'?1.4:1.6);
+      if(S.fx.kind==='hearts'){
+        for(var h3=0;h3<3;h3++){var hx=170+h3*40,hy=300-ft*70-h3*12;
+          ctx.globalAlpha=clamp(S.fx.t,0,1);drawHeart(hx,hy,10+h3*2,'#ff6f9f');ctx.globalAlpha=1;}
+      }else{
+        for(var p3=0;p3<3;p3++){var px=175+p3*35,py=295-ft*60-p3*10;
+          ctx.globalAlpha=clamp(S.fx.t*0.8,0,1);ctx.fillStyle='#c9c9d9';
+          ctx.beginPath();ctx.arc(px,py,6+ft*8,0,7);ctx.fill();ctx.globalAlpha=1;}}}
+    if(rageNow){
+      ctx.fillStyle='#ff5f5f';
+      ctx.globalAlpha=0.7+0.3*Math.sin(t*10);
+      ctx.beginPath();ctx.arc(258,292,5,0,7);ctx.arc(168,296,4,0,7);ctx.fill();ctx.globalAlpha=1;}
+    if(S.yell&&S.yell.t>0){
+      ctx.fillStyle='rgba(255,235,235,0.97)';rr(210-118,246,236,34,10);ctx.fill();
+      ctx.strokeStyle='#c92f2f';ctx.lineWidth=2;rr(210-118,246,236,34,10);ctx.stroke();
+      txt(S.yell.text,210,263,14,'#c92f2f');}
+    return;}
   var b=S.bounce>0?Math.abs(Math.sin(S.bounce*9))*26:Math.sin(t*2.2)*2.5;
   var x=210,y=402-b;
   ctx.save();ctx.translate(x,y);
@@ -550,13 +574,13 @@ function drawPatience(){
 function drawChangePanel(){
   if(!C||C.state!=='serve')return;
   ctx.fillStyle='rgba(20,14,28,0.92)';ctx.fillRect(0,580,VIEW_W,160);
-  // купюры на руках (минусуем тапом) — сумму НЕ показываем
-  txt('НА РУКАХ:',20,600,12,'#9a8ab5','left');
+  // купюры на руках: сумма видна, минусуем тапом по чипу
+  txt('НА РУКАХ: '+C.gSum+' ₽',20,600,13,'#ffe9a8','left');
   for(var g2=0;g2<C.given.length&&g2<10;g2++){
-    var gx=124+g2*28;
-    ctx.fillStyle=C.given[g2]>=100?'#3a6a3a':'#5e4a2a';rr(gx,588,24,22,5);ctx.fill();
-    txt(''+C.given[g2],gx+12,599,10,'#ffe9a8');}
-  if(C.given.length>10)txt('+'+(C.given.length-10),124+10*28+8,599,10,'#9a8ab5','left');
+    var gx=196+g2*22;
+    ctx.fillStyle=C.given[g2]>=100?'#3a6a3a':'#5e4a2a';rr(gx,588,20,22,5);ctx.fill();
+    txt(''+C.given[g2],gx+10,599,9,'#ffe9a8');}
+  if(C.given.length>10)txt('+'+(C.given.length-10),196+10*22+6,599,10,'#9a8ab5','left');
   // denom buttons 2 rows
   for(var i=0;i<8;i++){var d=DENOMS[i],bx=18+(i%4)*74,by=616+Math.floor(i/4)*56;
     var off=C.disabled===d;
@@ -626,10 +650,22 @@ function drawScenes(t){
 }
 
 /* ============ UPDATE ============ */
+function drawHeart(x,y,s,col){
+  ctx.fillStyle=col;ctx.beginPath();
+  ctx.arc(x-s/2,y-s/4,s/2,Math.PI,0);
+  ctx.arc(x+s/2,y-s/4,s/2,Math.PI,0);
+  ctx.moveTo(x-s,y-s/8);ctx.lineTo(x,y+s);ctx.lineTo(x+s,y-s/8);ctx.closePath();ctx.fill();
+}
 function update(dt){
   if(S.shake>0)S.shake-=dt;
   if(S.wave>0)S.wave-=dt;
   if(S.quip&&S.quip.t>0)S.quip.t-=dt;
+  if(S.fx&&S.fx.t>0)S.fx.t-=dt;
+  if(S.yell&&S.yell.t>0)S.yell.t-=dt;
+  // бабка орёт, когда времени мало
+  if(C&&C.state==='serve'&&(C.pt/C.T)<0.35){
+    S.yellT=(S.yellT||0)+dt;
+    if(S.yellT>1.6){S.yellT=0;if(!S.yell||S.yell.t<=0)S.yell={t:1.2,text:pickQ(YELLS)};}}else S.yellT=0;
   if(S.bounce>0)S.bounce-=dt;
   if(S.slow>0)S.slow-=dt;
   if(S.scene!=='play')return;
@@ -689,8 +725,8 @@ function tap(x,y){
   }
   if(!C||C.state!=='serve')return;
   // change panel
-  if(y>=584&&y<614&&x>=120&&C.given.length){
-    var gi=Math.floor((x-120)/28);
+  if(y>=584&&y<614&&x>=196&&C.given.length){
+    var gi=Math.floor((x-196)/22);
     if(gi>=0&&gi<Math.min(C.given.length,10)){takeBack(gi);return;}}
   if(y>=616&&y<662&&x<312){var bi=Math.floor((x-18)/74);if(bi>=0&&bi<4)giveDenom(DENOMS[bi]);}
   else if(y>=672&&y<718&&x<312){var bi2=Math.floor((x-18)/74);if(bi2>=0&&bi2<4)giveDenom(DENOMS[bi2+4]);}
