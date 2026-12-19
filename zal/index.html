@@ -608,7 +608,7 @@ function drawQuip(){
     sayBubble(322,298,220,40,245,352,S.quip.b,'#7a3a8a');
     sayBubble(112,358,216,42,100,452,S.quip.c,'#3a5a9a');
     ctx.globalAlpha=1;}
-  if(S.intro&&S.intro.t>0){a=clamp(S.intro.t/0.5,0,1);ctx.globalAlpha=a;
+  if(S.intro&&S.intro.t>0&&!(S.quip&&S.quip.t>0)){a=clamp(S.intro.t/0.5,0,1);ctx.globalAlpha=a;
     sayBubble(112,358,216,42,100,452,S.intro.text,'#3a5a9a');
     ctx.globalAlpha=1;}
 }
