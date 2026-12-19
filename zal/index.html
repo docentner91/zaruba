@@ -54,7 +54,7 @@ var CUST_TYPES=['gopnik','maloletka','zayats','dracula','snegovik','kosmonavt','
 
 /* --- спрайты --- */
 var IMGS={};
-(function(){var L={bg:'art/bg.jpg',b_calm:'art/b_calm.png',b_worried:'art/b_worried.png',b_panic:'art/b_panic.png',b_happy:'art/b_happy.png',gopnik:'art/c_gopnik.png',maloletka:'art/c_maloletka.png',zayats:'art/c_zayats.png',dracula:'art/c_dracula.png',snegovik:'art/c_snegovik.png',kosmonavt:'art/c_kosmonavt.png',yaga:'art/c_yaga.png',dedmoroz:'art/c_dedmoroz.png',cat:'art/ev_cat.png',pigeon:'art/ev_pigeon.png'};
+(function(){var L={bg:'art/bg.jpg',b_calm:'art/b_calm.png',b_worried:'art/b_worried.png',b_panic:'art/b_panic.png',b_happy:'art/b_happy.png',h_gopnik:'art/c_gopnik_happy.png',a_gopnik:'art/c_gopnik_angry.png',h_maloletka:'art/c_maloletka_happy.png',a_maloletka:'art/c_maloletka_angry.png',h_zayats:'art/c_zayats_happy.png',a_zayats:'art/c_zayats_angry.png',h_dracula:'art/c_dracula_happy.png',a_dracula:'art/c_dracula_angry.png',h_snegovik:'art/c_snegovik_happy.png',a_snegovik:'art/c_snegovik_angry.png',h_kosmonavt:'art/c_kosmonavt_happy.png',a_kosmonavt:'art/c_kosmonavt_angry.png',h_yaga:'art/c_yaga_happy.png',a_yaga:'art/c_yaga_angry.png',h_dedmoroz:'art/c_dedmoroz_happy.png',a_dedmoroz:'art/c_dedmoroz_angry.png',gopnik:'art/c_gopnik.png',maloletka:'art/c_maloletka.png',zayats:'art/c_zayats.png',dracula:'art/c_dracula.png',snegovik:'art/c_snegovik.png',kosmonavt:'art/c_kosmonavt.png',yaga:'art/c_yaga.png',dedmoroz:'art/c_dedmoroz.png',cat:'art/ev_cat.png',pigeon:'art/ev_pigeon.png'};
 for(var k in L){var im=new Image();im.src=L[k];IMGS[k]=im;}})();
 function img(k){var im=IMGS[k];return im&&im.complete&&im.naturalWidth?im:null;}
 
@@ -161,10 +161,11 @@ function serveOK(){
 }
 function serveBad(){
   S.combo=0;S.rage++;S.shake=0.4;SND.err();S.fx={kind:'puffs',t:1.6};
-  S.quip={t:3.6,b:pickQ(QUIPS_BAD_B),c:pickQ(QUIPS_BAD_C)};
+  S.quip={t:2.8,b:pickQ(QUIPS_BAD_B),c:pickQ(QUIPS_BAD_C)};
   addP(210,420,'СДАЧА: '+C.change+' ₽','#ff7a7a');
-  C.shown=C.change;setTimeout(function(){if(C)C.shown='';},1100);
-  if(S.rage>=3){S.rage=0;loseLife();}
+  C.shown=C.change;
+  C.state='angrystay';C.stayT=3;C.happy=false;
+  if(S.rage>=3){S.rage=0;C.rageOut=true;}
 }
 function loseLife(){S.lives--;S.shake=0.5;SND.err();
   if(C){C.state='walkout';C.happy=false;}E.forEach(function(e){e.dead=true;});
@@ -302,11 +303,17 @@ function drawCustomer(t){
   var x=C.x,y=C.y,bob=Math.sin(t*3+C.x*0.02)*2;
   // тень
   ctx.fillStyle='rgba(0,0,0,0.28)';ctx.beginPath();ctx.ellipse(x,y+3,30,8,0,0,7);ctx.fill();
-  var sp=img(C.type);
+  var skey=C.type;
+  if(C.state==='stay'||(C.state==='walkout'&&C.happy===true))skey='h_'+C.type;
+  if(C.state==='angrystay'||(C.state==='walkout'&&C.happy===false))skey='a_'+C.type;
+  var sp=img(skey)||img(C.type);
   if(sp){var h2=220,w2=Math.round(h2*(sp.naturalWidth/sp.naturalHeight));
-    var shake2=C.happy===false?Math.sin(t*30)*3:0;
+    var shake2=(C.happy===false||C.state==='angrystay')?Math.sin(t*30)*3:0;
     var hop2=(C.state==='stay')?Math.abs(Math.sin(t*6))*5:0;
-    ctx.drawImage(sp,C.x-w2/2+shake2,C.y-h2+10-hop2,w2,h2);
+    var puff2=(C.state==='angrystay')?1+0.02*Math.sin(t*12):1;
+    ctx.save();ctx.translate(C.x+shake2,C.y+10-hop2);ctx.scale(puff2,puff2);
+    ctx.drawImage(sp,-w2/2,-h2,w2,h2);
+    ctx.restore();
     drawServeBubble();return;}
   ctx.save();ctx.translate(x,y+bob);
   if(C.happy===false){ctx.rotate(Math.sin(t*30)*0.05);}
@@ -412,7 +419,11 @@ function drawCustomer(t){
   drawServeBubble();
 }
 function drawServeBubble(){
-  if(!C||C.state!=='serve')return;
+  if(!C)return;
+  if(C.state==='angrystay'){
+    if(C.shown!==''){txt('Сдача была: '+C.shown+' ₽',210,240,16,'#c92f2f');}
+    return;}
+  if(C.state!=='serve')return;
   var bx=210,by=238;
   ctx.fillStyle='rgba(255,255,255,0.94)';rr(bx-130,by-52,260,84,14);ctx.fill();
   txt('К оплате: '+C.total+' ₽',bx,by-28,19,'#222');
@@ -705,6 +716,12 @@ function update(dt){
   }else if(C.state==='stay'){
     C.stayT-=dt;
     if(C.stayT<=0){C.state='walkout';}
+  }else if(C.state==='angrystay'){
+    C.stayT-=dt;
+    if(C.stayT<=0){
+      if(C.rageOut){C.rageOut=false;loseLife();}
+      else{C.state='walkout';}
+    }
   }else if(C.state==='walkout'){
     C.x+=(C.happy?200:320)*dt;
     if(C.x>480){S.custLeft--;C=null;S.gap=1.1;if(Math.random()<0.8)spawnGapEvent();}
